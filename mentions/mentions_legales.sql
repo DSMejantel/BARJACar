@@ -1,4 +1,5 @@
 -- 1. Intégration du Shell dynamique
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
 -- 2. Variables de configuration (à ajuster si besoin)
@@ -47,7 +48,9 @@ SELECT 'Hébergeur' AS title,
 SELECT 'Technologies utilisées' AS title,
        'Développé avec **SQLPage**.  
 Icônes : **Tabler Icons**.  
-Cartographie : **OpenStreetMap**.' AS description_md;
+Fonds de carte : **OpenStreetMap**.  
+' ||
+       'Géocodage : **Base Adresse Nationale** (data.gouv.fr).' AS description_md;
 
 
 
