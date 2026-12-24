@@ -16,10 +16,23 @@ select  'Mon profil' as title, 'user-circle' as icon, CASE WHEN $tab='Mon profil
 select  'Mes préférences' as title, 'map-search' as icon, CASE WHEN $tab='Mes préférences' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes préférences' THEN 'teal' ELSE 'secondary' END as color;
 select  'Mes besoins' as title, 'map-search' as icon, CASE WHEN $tab='Mes besoins' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes besoins' THEN 'teal' ELSE 'secondary' END as color;
 select  'Ma boîte à idées' as title, 'bulb' as icon, CASE WHEN $tab='Ma boîte à idées' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Ma boîte à idées' THEN 'teal' ELSE 'secondary' END as color;
+select  'Mes kilomètres' as title, 'route' as icon, CASE WHEN $tab='Mes kilomètres' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes kilomètres' THEN 'teal' ELSE 'secondary' END as color;
+
 
 
 ---- Ligne d'identification de l'utilisateur et de son mode de connexion
 SET user_edit = (SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
+-- Contenu : Mes kilomètres en covoiturage
+SELECT 'text' AS component, '### Vos kilomètres en covoiturage' AS contents_md WHERE $tab='Mes kilomètres';
+SELECT 'text' AS component, 'Ces totaux sont conservés avec votre compte, même après l''effacement de vos trajets. Un trajet est comptabilisé dès que sa date est passée.' AS contents_md WHERE $tab='Mes kilomètres';
+SELECT 'datagrid' AS component WHERE $tab='Mes kilomètres';
+SELECT 'Total comme conducteur' AS title, ROUND((SELECT COALESCE(SUM(km_conducteur), 0) FROM bilan_mensuel WHERE user_id = $user_edit), 1) || ' km' AS description, 'steering-wheel' AS icon, 'teal' AS color WHERE $tab='Mes kilomètres';
+SELECT 'Total comme passager' AS title, ROUND((SELECT COALESCE(SUM(km_passager), 0) FROM bilan_mensuel WHERE user_id = $user_edit), 1) || ' km' AS description, 'user' AS icon, 'teal' AS color WHERE $tab='Mes kilomètres';
+SELECT 'CO2 épargné' AS title, ROUND((SELECT COALESCE(SUM(co2_kg), 0) FROM bilan_mensuel WHERE user_id = $user_edit), 1) || ' kg' AS description, 'leaf' AS icon, 'teal' AS color WHERE $tab='Mes kilomètres';
+SELECT 'table' AS component WHERE $tab='Mes kilomètres';
+SELECT substr(mois, 6, 2) || '/' || substr(mois, 1, 4) AS Mois, ROUND(km_conducteur, 1) || ' km' AS "Conducteur", ROUND(km_passager, 1) || ' km' AS "Passager"
+FROM bilan_mensuel WHERE user_id = $user_edit AND $tab='Mes kilomètres' ORDER BY mois DESC;
+
 
 
  -- Boutons administration du profil
@@ -43,7 +56,7 @@ select
     where $tab='Mon profil';
 select 
     'Je veux supprimer mon compte' as title,
-    'demande.sql?user_edit='||$user_edit as link,
+    'demande.sql' as link,
     'trash' as icon,
     'danger' as outline
     where $tab='Mon profil';
@@ -71,7 +84,7 @@ FROM user_info WHERE username=$user_edit
     and $tab='Mon profil';
 */
 select 
-    'datagrid' as component where $tab='Mon profil';;
+    'datagrid' as component where $tab='Mon profil';
 select 
     'Identifiant' as title,
     username      as description
@@ -122,7 +135,7 @@ SELECT 'button' AS component
 WHERE $group_id > 0 AND $is_subscribed > 0 and $tab='Mon profil';
 
 SELECT 'Désactiver les notifications' AS title,
-       'javascript:disableNotifications();' AS link,
+       '#' AS link,
        'btn-pwa-push-disable' AS id,
        'bell-off' AS icon,
        'secondary' AS color
@@ -142,7 +155,8 @@ WHERE $group_id > 0 AND $is_subscribed > 0 and $tab='Mon profil';
 -- Mes Préférences 
 select 
     'text'              as component,
-    'Ces deux lieux te seront proposés par défaut quand tu programmeras un trajet.' as contents;
+    'Ces deux lieux te seront proposés par défaut quand tu programmeras un trajet.' as contents
+    WHERE $tab='Mes préférences';
  
 select 
     'card' as component,
@@ -185,7 +199,7 @@ select
   besoin_Lat as latitude,
   besoin_Lon as longitude,
   'map-search' as icon,
-  '/index.sql?tab=2&recherche='||besoin as link
+  '/index.sql?tab=2&recherche='||replace(replace(replace(replace(replace(replace(replace(replace(replace(besoin, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') as link
       FROM besoins WHERE user_id=$user_edit AND $tab='Mes besoins';
       
 -- Mes Suggestions   
@@ -208,7 +222,7 @@ WHERE $tab = 'Ma boîte à idées';
 
 -- Éléments de la liste
 SELECT 
-    idee || CHAR(10) || CHAR(10) || 'Réponse : ' || coalesce(reponse, 'Pas encore de réponse') AS description_md,
+    replace(idee, '[', '&#91;') || CHAR(10) || CHAR(10) || 'Réponse : ' || coalesce(replace(reponse, '[', '&#91;'), 'Pas encore de réponse') AS description_md,
     CASE 
         WHEN lecture = -1 THEN 'mail'
         WHEN validation = 1 THEN 'bulb'

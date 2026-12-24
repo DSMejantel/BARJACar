@@ -5,7 +5,7 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
 
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
@@ -29,7 +29,7 @@ select
     'Retour à la liste des comptes' as title,
     'comptes.sql' as link,
     'arrow-back-up' as icon,
-    'green' as outline;  
+    'teal' as outline;  
 /* 
 -- En théorie l'administrateur ne devrait pas changer le mot de passe d'un utilisateur et ne devrait pas le connaître.
 -- Cela reste techniquement possible en réactivant le bloc ci-dessous.
@@ -61,7 +61,7 @@ SELECT
     'comptes_edit_confirm.sql?id='||$id as action,
     'Mettre à jour' as validate,
     'orange'           as validate_color;
-    SELECT 'Identifiant' AS label, 'username' AS name, $username_edit as value, 4 as width;
+    SELECT 'Identifiant' AS label, 'username' AS name, $username_edit as value, TRUE as readonly, 'Non modifiable : l''identifiant relie le compte à ses trajets et réservations.' as description, 4 as width;
     SELECT 'Nom' AS label, 'nom' AS name, $nom_edit as value, 4 as width;
     SELECT 'Prénom' AS label, 'prenom' AS name, $prenom_edit as value, 4 as width;
     SELECT 'Téléphone' AS label, 'tel' AS name, $tel_edit as value, 4 as width;

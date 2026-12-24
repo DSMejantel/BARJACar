@@ -5,13 +5,15 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
         
  -- Supprime le mot de passe
-UPDATE user_info set password_hash = NULL WHERE username=$id and :code is not null        
+UPDATE user_info set password_hash = NULL WHERE username=$id and length(:code) >= 16;
+DELETE FROM login_session WHERE username=$id and length(:code) >= 16;
+
 
    -- Mettre à jour le compte modifié dans la base avec un code d'activation
- UPDATE user_info SET activation=:code WHERE username=$id and :code is not null
+ UPDATE user_info SET activation=:code WHERE username=$id and length(:code) >= 16
  RETURNING
    'redirect' AS component,
    'comptes.sql' as link;

@@ -6,9 +6,9 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
 
-UPDATE user_info set consentement=1 WHERE username=$id
+UPDATE user_info set consentement=1 WHERE username=$id;
 
 SELECT 'redirect' AS component,
         'comptes.sql' AS link;

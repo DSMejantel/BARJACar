@@ -1,58 +1,29 @@
-SELECT 'redirect' AS component,
-        '/index.sql?code_incorrect' AS link
- WHERE :code<>:validation
+-- Chaque essai est compté, puis le code est comparé côté serveur
+UPDATE codes_verification SET essais = essais + 1 WHERE id = :jeton AND usage = 'compte';
+
+SET jeton_valide = sqlpage.random_string(32);
+UPDATE codes_verification SET valide = 1, id = $jeton_valide
+WHERE id = :jeton AND usage = 'compte' AND valide = 0
+  AND code = trim(:validation)
+  AND essais <= 5
+  AND created_at > datetime('now', '-30 minutes');
+
+SELECT 'redirect' AS component, 'create_code.sql?erreur=1&jeton=' || sqlpage.url_encode(coalesce(:jeton, '')) AS link
+WHERE NOT EXISTS (SELECT 1 FROM codes_verification WHERE id = $jeton_valide AND valide = 1);
 
 --Menu
-SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
-
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
 -- Étapes
-select 
-    'steps'  as component,
-    TRUE     as counter,
-    'cyan' as color;
-select 
-    'Formulaire' as title,
-    'forms'             as icon,
-    'Données personnelles' as description;
-select 
-    'Vérification'   as title,
-    'eye-check'                 as icon,
-    'Confirmer en saisissant le code reçu' as description;
-select 
-    'Création' as title,
-    'Saisie du mot de passe' as description,
-    'lock'            as icon,
-    TRUE                     as active;
-select 
-    'Validation' as title,
-    'check'              as icon;
+SELECT 'steps' AS component, TRUE AS counter, 'teal' AS color;
+SELECT 'Formulaire' AS title, 'forms' AS icon, 'Données personnelles' AS description;
+SELECT 'Vérification' AS title, 'eye-check' AS icon, 'Confirmer en saisissant le code reçu' AS description;
+SELECT 'Création' AS title, 'Saisie du mot de passe' AS description, 'lock' AS icon, TRUE AS active;
+SELECT 'Validation' AS title, 'check' AS icon;
 
+SELECT 'alert' AS component, 'Validation correcte' AS title, 'Le code est valide.' AS description, 'check' AS icon, 'green' AS color;
 
---
-
-select 
-    'alert'   as component,
-    'Validation correcte' as title,
-    'Le code est valide.' as description,
-    'check'   as icon,
-    'green'   as color;
-
-SELECT 'form' AS component,
-    'Finalisation de mon compte utilisateur' AS title,
-'create_new.sql' AS action,
-    'Créer' AS validate,
-    'green'           as validate_color,
-    'Recommencer'           as reset;
-
--- Formulaire
-SELECT 'hidden' as type, 'username' AS name, :username as value;
-SELECT 'hidden' as type, 'nom' AS name, :nom as value;
-SELECT 'hidden' as type, 'prenom' AS name, :prenom as value;
-    SELECT 'hidden' as type, 'tel' AS name, :tel as value;
-    SELECT 'hidden' as type, 'courriel' AS name, :courriel as value;
-    select 'hidden' as type,  'acceptation' as name, 1 as value;
-        select 'hidden' as type, 'code' as name, :code as value;
-SELECT 'Mot de passe' AS label, 'password' AS name, 'password' AS type, '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*+-_!?&])[A-Za-z\d@$!%*+-_!?&]{8,}$' AS pattern, 'Le mot de passe doit comporter au moins 8 caractères : au moins une lettre minuscule, au moins une lettre majuscule, au moins un chiffre et un caractère spécial parmi $ @ % * + - _ ! ? & ' AS description, 6 as width, TRUE as required;
-
+SELECT 'form' AS component, 'Finalisation de mon compte utilisateur' AS title, 'create_new.sql' AS action, 'Créer' AS validate, 'teal' AS validate_color;
+SELECT 'hidden' AS type, 'jeton' AS name, $jeton_valide AS value;
+SELECT 'Mot de passe' AS label, 'password' AS name, 'password' AS type, '^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$' AS pattern, 'Au moins 8 caractères, dont une minuscule, une majuscule, un chiffre et un caractère spécial.' AS description, 6 AS width, TRUE AS required;

@@ -1,25 +1,31 @@
--- The authentication component will stop the execution of the page and redirect the user to the login page if
--- the password is incorrect or if the user does not exist.
+-- Limite les essais : 10 échecs par identifiant sur 15 minutes
+DELETE FROM tentatives WHERE created_at < datetime('now', '-1 day');
+DELETE FROM login_session WHERE created_at < datetime('now', '-90 days');
+
+SELECT 'redirect' AS component, 'signin.sql?bloque=1' AS link
+WHERE (SELECT count(*) FROM tentatives WHERE cle = 'login:' || lower(:username) AND created_at > datetime('now', '-15 minutes')) >= 10;
+
+INSERT INTO tentatives (cle) SELECT 'login:' || lower(:username) WHERE :username IS NOT NULL;
+
+-- Le composant authentication arrête la page si le mot de passe est faux ou si l'utilisateur n'existe pas.
 SELECT 'authentication' AS component,
-    'signin.sql?error' AS link,
+    'signin.sql?echec=1' AS link,
     (SELECT password_hash FROM user_info WHERE username = :username) AS password_hash,
     :password AS password;
 
--- Generate a random 32 characters session ID, insert it into the database,
--- and save it in a cookie on the user's browser.
+DELETE FROM tentatives WHERE cle = 'login:' || lower(:username);
+
 INSERT INTO login_session (id, username)
 VALUES (sqlpage.random_string(32), :username)
-RETURNING 
+RETURNING
     'cookie' AS component,
     'session' AS name,
     id AS value,
-    TRUE AS secure, 
-    31536000 AS max_age;
+    TRUE AS secure,
+    TRUE AS http_only,
+    'lax' AS same_site,   -- 'lax' (et non 'strict') : le cookie est renvoyé à la réouverture de la PWA / depuis une notification -> on reste connecté
+    7776000 AS max_age; -- 90 jours
 
--- Enregistrer la date de la connexion
-SET connect = (SELECT datetime(current_timestamp, 'localtime'));
-UPDATE user_info SET connexion=$connect WHERE username = :username;
+UPDATE user_info SET connexion = datetime(current_timestamp, 'localtime') WHERE username = :username;
 
--- Redirect the user to the protected page.
-SELECT 'redirect' AS component, 
-'/index.sql'  AS link;
+SELECT 'redirect' AS component, '/index.sql' AS link;

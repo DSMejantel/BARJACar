@@ -28,7 +28,7 @@ select
     'Retour au tableau de bord' as title,
     'user.sql' as link,
     'arrow-back-up' as icon,
-    'green' as outline;  
+    'teal' as outline;  
 -- Rappel info user
 SELECT 'text' AS component,
 COALESCE((SELECT
@@ -39,11 +39,15 @@ COALESCE((SELECT
     FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')
 ), 'Non connecté') AS contents;    
 
+SELECT 'alert' as component, 'Attention' as title, 'alert-circle' as icon, 'red' as color,
+    'Nom, prénom et courriel valide sont obligatoires, et ce courriel ne doit pas déjà être utilisé.' as description
+WHERE $erreur IS NOT NULL;
+
 --- Formulaire de Mise à jour
 
 SELECT 
     'form' as component,
-    'comptes_user_confirm.sql?user_edit='||$user_edit as action,
+    'comptes_user_confirm.sql' as action,
     'Recommencer' as reset,
     'Mettre à jour' as validate;
     

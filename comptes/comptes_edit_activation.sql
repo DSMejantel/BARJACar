@@ -5,7 +5,7 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
 
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
@@ -21,7 +21,7 @@ select
     'Retour à la liste des comptes' as title,
     'comptes.sql' as link,
     'arrow-back-up' as icon,
-    'green' as outline;  
+    'teal' as outline;  
 
 -- Compte concerné par la modification
 SELECT 

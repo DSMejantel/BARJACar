@@ -10,6 +10,11 @@ SELECT 'alert' as component,
     'red' as color
 WHERE $error IS NOT NULL;
 
+SELECT 'alert' as component, 'Attention' as title, 'alert-circle' as icon, 'red' as color,
+    CASE WHEN $bloque IS NOT NULL THEN 'Trop d''essais. Merci de patienter 15 minutes ou de demander un nouveau mot de passe.'
+         ELSE 'Identifiant ou mot de passe incorrect.' END as description
+WHERE $echec IS NOT NULL OR $bloque IS NOT NULL;
+
 
 
 SELECT 'form' AS component,
@@ -26,7 +31,7 @@ select
 select 
     'login.sql' as link,
     'auth'            as form,
-    'green'          as color,
+    'teal'          as color,
     'Je me connecte'         as title;
     
 SELECT 'alert' as component,

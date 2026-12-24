@@ -24,9 +24,9 @@ select
     'pill'   as shape;
 select 
     'Retour au tableau de bord' as title,
-    'parametres.sql' as link,
+    'user.sql' as link,
     'arrow-back-up' as icon,
-    'green' as outline;  
+    'teal' as outline;  
     
 -- Rappel info user
 SELECT 'text' AS component,
@@ -54,13 +54,12 @@ SELECT
   courriel as courriel
 FROM user_info WHERE username=$user_edit;    
 
+SELECT 'alert' as component, 'Attention' as title, 'alert-circle' as icon, 'red' as color,
+    CASE $erreur WHEN '1' THEN 'Le mot de passe actuel est incorrect, ou il y a eu trop d''essais (patienter 15 minutes).'
+                 ELSE 'Le nouveau mot de passe ne respecte pas les règles demandées.' END as description
+WHERE $erreur IS NOT NULL;
+
 --- Formulaire de Mise à jour
-
-SELECT 
-    'form' as component,
-    'comptes_user_password_confirm.sql?user_edit='||$user_edit as action,
-    'Mettre à jour' as validate;
-    
-   SELECT 'Nouveau mot de passe' AS label, 'password' AS name, 'password' AS type, '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*+-_!?&])[A-Za-z\d@$!%*+-_!?&]{8,}$' AS pattern, 'Le mot de passe doit comporter au moins 8 caractères : au moins une lettre minuscule, au moins une lettre majuscule, au moins un chiffre et un caractère spécial parmi $ @ % * + - _ ! ? & ' AS description;
-
-
+SELECT 'form' as component, 'comptes_user_password_confirm.sql' as action, 'Mettre à jour' as validate;
+SELECT 'Mot de passe actuel' AS label, 'ancien' AS name, 'password' AS type, 6 AS width, TRUE AS required;
+SELECT 'Nouveau mot de passe' AS label, 'password' AS name, 'password' AS type, '^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$' AS pattern, 'Au moins 8 caractères, dont une minuscule, une majuscule, un chiffre et un caractère spécial.' AS description, 6 AS width, TRUE AS required;

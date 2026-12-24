@@ -1,71 +1,52 @@
--- Vérification des doublons de noms ou de courriel
-SELECT 'redirect' AS component, 'create_new_welcome_message.sql?error='||1||'&username=' || :username AS link WHERE EXISTS (
-    SELECT 1 
-    FROM user_info 
-    WHERE username = :username
-);
-SELECT 'redirect' AS component, 'create_new_welcome_message.sql?error='||2||'&username=' || :username AS link WHERE EXISTS (
-    SELECT 1 
-    FROM user_info 
-    WHERE courriel = :courriel
-);
+-- Contrôle de la saisie côté serveur
+SELECT 'redirect' AS component, 'create.sql?erreur=saisie' AS link
+WHERE glob('*[^A-Za-z0-9À-ÖØ-öø-ÿ._-]*', coalesce(:username, ''))
+   OR length(coalesce(:username, '')) NOT BETWEEN 3 AND 30
+   OR trim(coalesce(:nom, '')) = '' OR trim(coalesce(:prenom, '')) = ''
+   OR coalesce(:courriel, '') NOT LIKE '%_@_%._%'
+   OR glob('*[ ,;<>]*', :courriel)
+   OR length(:courriel) > 200
+   OR :acceptation IS NULL;
 
---Menu
-SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
+-- Le pseudo est public (il s'affiche sur les trajets) : on peut dire qu'il est pris.
+SELECT 'redirect' AS component, 'create.sql?erreur=pseudo' AS link
+WHERE EXISTS (SELECT 1 FROM user_info WHERE lower(username) = lower(:username));
 
-SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
+-- Le courriel est privé : on ne confirme jamais à l'écran qu'il a déjà un compte.
+-- La vérité part uniquement par courriel. Même page d'arrivée dans les deux cas.
+-- Pas plus de 3 envois par heure vers une même adresse (toutes demandes confondues).
+DELETE FROM codes_verification WHERE created_at < datetime('now', '-1 day');
+SELECT 'redirect' AS component, 'create.sql?erreur=limite' AS link
+WHERE (SELECT count(*) FROM codes_verification WHERE courriel = lower(:courriel) AND created_at > datetime('now', '-1 hour')) >= 3;
 
-set result = sqlpage.send_mail(json_object(
+SET jeton = sqlpage.random_string(32);
+SET code = (SELECT (abs(random()) % 900000) + 100000);
+SET deja = (SELECT 1 FROM user_info WHERE lower(courriel) = lower(:courriel));
+
+-- Adresse déjà connue : une trace pour la limite (sans code utilisable) et un rappel de connexion.
+INSERT INTO codes_verification (id, usage, username, courriel, code)
+SELECT $jeton, 'compte_existant', :username, lower(:courriel), '' WHERE $deja = 1;
+
+SET rappel = (SELECT sqlpage.send_mail(json_object(
+    'to', :courriel,
+    'subject', 'Vous avez déjà un compte BARJACar',
+    'body_md', 'Bonjour,' || char(10) || char(10) ||
+        'Une inscription vient d''être tentée avec cette adresse, qui est déjà associée à un compte BARJACar. Aucun nouveau compte n''a été créé.' || char(10) || char(10) ||
+        '- Se connecter : https://covoiturage.barjac-en-lozere.fr/comptes/signin.sql' || char(10) ||
+        '- Mot de passe oublié : https://covoiturage.barjac-en-lozere.fr/comptes/mdp/create.sql' || char(10) || char(10) ||
+        'Si vous n''êtes pas à l''origine de cette démarche, vous pouvez ignorer ce message.'
+)) WHERE $deja = 1);
+
+-- Adresse nouvelle : on enregistre le code et on l'envoie.
+INSERT INTO codes_verification (id, usage, username, nom, prenom, tel, courriel, code)
+SELECT $jeton, 'compte', :username, substr(:nom, 1, 100), substr(:prenom, 1, 100), NULLIF(substr(:tel, 1, 30), ''), lower(:courriel), $code
+WHERE $deja IS NULL;
+
+SET envoi = (SELECT sqlpage.send_mail(json_object(
     'to', :courriel,
     'subject', 'Enregistrement de votre compte BARJACar',
-    'body', 'Votre code de validation est : '||:code
-));
+    'body', 'Votre code de validation est : ' || $code || '. Il est valable 30 minutes.'
+)) WHERE $deja IS NULL);
 
--- Étapes
-select 
-    'steps'  as component,
-    TRUE     as counter,
-    'cyan' as color;
-select 
-    'Formulaire' as title,
-    'forms'             as icon,
-    'Données personnelles' as description;
-select 
-    'Vérification'   as title,
-    'eye-check'                 as icon,
-    'Confirmer en saisissant le code reçu' as description,
-    TRUE                     as active;
-select 
-    'Création' as title,
-    'Saisie du mot de passe' as description,
-    'lock'            as icon;
-select 
-    'Validation' as title,
-    'check'              as icon;
-
-
---
-select 
-    'alert'   as component,
-    'Vérification de votre adresse de courriel' as title,
-    'Un code de validation a été envoyé à cette adresse : '||:courriel as description,
-    'mail'   as icon,
-    'green'   as color;
-
-SELECT 'form' AS component,
-    'Validation de mon compte utilisateur' AS title,
-'create_verification.sql' AS action,
-    'Vérification' AS validate,
-    'green'           as validate_color;
-
--- Formulaire
-SELECT 'hidden' as type, 'username' AS name, :username as value;
-SELECT 'Code de validation :' AS label, 'validation' AS name, 'password' AS type, 'saisir le code reçu par courriel' as placeholder;
-SELECT 'hidden' as type, 'nom' AS name, :nom as value;
-SELECT 'hidden' as type, 'prenom' AS name, :prenom as value;
-    SELECT 'hidden' as type, 'tel' AS name, :tel as value;
-    SELECT 'hidden' as type, 'courriel' AS name, :courriel as value;
-    select 'hidden' as type,  'acceptation' as name, 1 as value;
-        select 'hidden' as type, 'code' as name, :code as value;
-
-
+-- Même écran que l'adresse existe ou non
+SELECT 'redirect' AS component, 'create_code.sql?jeton=' || $jeton AS link;

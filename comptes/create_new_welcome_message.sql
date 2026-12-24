@@ -9,7 +9,7 @@ SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 select 
     'steps'  as component,
     TRUE     as counter,
-    'cyan' as color;
+    'teal' as color;
 select 
     'Formulaire' as title,
     'forms'             as icon,
@@ -35,28 +35,27 @@ SELECT 'alert' as component,
     'succes' as icon,
     'green' as color,
      'Validé !' AS title,
-   'Pour information,  le nouveau compte <<'|| REPLACE($username, ' ', '') ||'>> a bien été créé.' AS description_md
+   'Votre nouveau compte a bien été créé.' AS description
    WHERE $error IS NULL;
 select   
    '/comptes/signin.sql' AS link,
     'Page de connexion' AS title,
-   'green' as color
+   'teal' as color
 WHERE $error IS NULL;
 
 
 
 SELECT 'alert' as component,
-    'succes' as icon,
+    'alert-circle' as icon,
     'red' as color,
     'Erreur !' AS title,
-    'Cet identifiant existe déjà dans la base.' AS description_md
-    WHERE $error=1;
-SELECT 'alert' as component,
-    'succes' as icon,
-    'red' as color,
-    'Erreur !' AS title,
-    'Ce courriel existe déjà dans la base.' AS description_md
-    WHERE $error=2;
+    CASE $error
+        WHEN '1' THEN 'Cet identifiant existe déjà dans la base.'
+        WHEN '2' THEN 'Ce courriel existe déjà dans la base.'
+        WHEN '4' THEN 'Le mot de passe ne respecte pas les règles demandées.'
+        ELSE 'Le code de validation est absent ou expiré.'
+    END AS description
+WHERE $error IS NOT NULL;
 select
     '/comptes/create.sql' AS link,
     'Recommencer' AS title,

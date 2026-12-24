@@ -23,8 +23,6 @@ SELECT 'form' AS component,
     ''AS validate,
     'red'           as validate_color;
 
-SELECT 'hidden' as type, 'username' AS name, (SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')) as value;
-SELECT 'hidden' as type, 'courriel' AS name, (SELECT user_info.courriel FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')) as value;
 SELECT 'En cas de confirmation, un courriel est adressé à l''administrateur des comptes' as value, TRUE as readonly;
     
 select 

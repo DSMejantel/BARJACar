@@ -4,7 +4,7 @@ SELECT 'redirect' AS component,
 SET group_id = (SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
     
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
@@ -19,12 +19,12 @@ select
     'Nouveau compte' as title,
     'comptes_ajout.sql' as link,
     'square-rounded-plus' as icon,
-    'green' as outline;
+    'teal' as outline;
 select 
     'Accueil' as title,
     '../index.sql' as link,
     'arrow-back-up' as icon,
-    'green' as outline;
+    'teal' as outline;
 
 --Onglets
 SET tab=coalesce($tab,'Utilisateurs');
@@ -97,7 +97,7 @@ SELECT 'table' as component,
     'Validation' as markdown
         where $tab='Suggestions';
 SELECT 
-  idee||CHAR(10)||CHAR(10)||'Réponse : '||coalesce(reponse,'Pas encore de réponse') AS Suggestion,
+  replace(idee, '[', '&#91;')||CHAR(10)||CHAR(10)||'Réponse : '||coalesce(replace(reponse, '[', '&#91;'),'Pas encore de réponse') AS Suggestion,
 CASE WHEN lecture=-1 
      THEN '[![](/icons/mail-fast.svg)](/suggestions/lecture.sql?id='||id||')' 
      ELSE '[![](/icons/mail-opened.svg)](/suggestions/lecture.sql?id='||id||')' 
