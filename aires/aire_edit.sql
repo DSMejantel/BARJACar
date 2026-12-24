@@ -4,15 +4,24 @@ SELECT 'redirect' AS component,
 SET group_id = (SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<3;
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 3;
 
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
 
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
---- Modifier l'aire  
-SELECT 
+--- Carte de saisie : cliquer pour repositionner le point
+SELECT 'html' AS component,
+    '<div class="form-label">Repositionner l''aire sur la carte</div>'
+    || '<div id="map" style="height:420px;border-radius:8px;border:1px solid #dce1e7;margin-bottom:.5rem" '
+    || 'data-lat="' || coalesce((SELECT covoit_Lat FROM aires WHERE id = CAST($id AS INTEGER)), 44.52) || '" '
+    || 'data-lon="' || coalesce((SELECT covoit_Lon FROM aires WHERE id = CAST($id AS INTEGER)), 3.50) || '" '
+    || 'data-zoom="14" data-points="/aires/points_json.sql" data-id="' || CAST($id AS INTEGER) || '"></div>'
+    || '<small class="text-secondary">Cliquez sur la carte pour repositionner le point (marqueur déplaçable).</small>' AS html;
+
+--- Modifier l'aire
+SELECT
     'form' as component,
     'edit' as id,
     '' as validate;

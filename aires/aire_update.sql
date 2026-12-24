@@ -5,7 +5,7 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
 
     -- Mettre à jour l'aire dans la base
  UPDATE aires SET covoit=:covoit, covoit_Lat=:Lat, covoit_Lon=:Lon WHERE id=$id 
