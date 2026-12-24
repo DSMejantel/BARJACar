@@ -31,6 +31,18 @@
     color: #000000 !important;
 }
 
+/* Liens en vert (teal) plutôt qu'en bleu dans les cartes 'columns' et les modales (hors boutons) */
+.row-cards .card-body .list-unstyled a,
+.modal a:not(.btn):not(.btn-close) {
+    color: #0ca678 !important;
+}
+.row-cards .card-body .list-unstyled a:hover,
+.row-cards .card-body .list-unstyled a:focus,
+.modal a:not(.btn):not(.btn-close):hover,
+.modal a:not(.btn):not(.btn-close):focus {
+    color: #0b8a63 !important;
+}
+
 /* Redéfinit la taille d'affichage de la valeur dans 'columns' */
 .card-body .display-5,
 .card-body .display-6,
@@ -78,26 +90,39 @@ main ul.nav a.nav-link.text-teal * {
 /* --- OPTIMISATION DES ONGLETS SUR ÉCRAN DE TÉLÉPHONE (< 768px) --- */
 @media (max-width: 767.98px) {
 
-    /* 1. Réduction des marges de la liste d'onglets */
+    /* 1. Onglets forcés sur 2 lignes : grille de 4 colonnes (4 + 3) */
     main ul.nav {
-        gap: 4px !important;                 /* Espace réduit au strict minimum entre les onglets */
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 4px !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
-        justify-content: space-between !important; /* Répartition homogène */
     }
+    main ul.nav > li,
+    main ul.nav > .nav-item { width: 100% !important; min-width: 0 !important; }
 
-    /* 2. Réduction du rembourrage interne des liens/onglets */
+    /* 2. Onglet : icône au-dessus du texte pour tenir dans une colonne étroite */
     main ul.nav a.nav-link {
-        padding: 0.4rem 0.5rem !important;   /* Moins d'espace autour du texte/icône */
-        font-size: 0.85rem !important;       /* Texte légèrement plus petit pour éviter qu'il casse */
-        letter-spacing: -0.2px !important;   /* Resserre très légèrement les lettres */
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        text-align: center !important;
+        padding: 0.3rem 0.15rem !important;
+        font-size: 0.78rem !important;
+        line-height: 1.1 !important;
+        letter-spacing: -0.20px !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
     }
 
-    /* 3. Réduction de l'espace à droite de l'icône SVG */
+    /* 3. L'icône n'a plus besoin de marge à droite (elle est au-dessus du texte) */
     main ul.nav a.nav-link .me-1,
-    main ul.nav a.nav-link span {
-        margin-right: 2px !important;
-    }
+    main ul.nav a.nav-link span { margin-right: 0 !important; }
 }
 
 /* --- TITRE / LIEN DANS LE COMPOSANT MAP --- */
@@ -217,3 +242,16 @@ main .list-group-item.active .list-group-item-subtitle {
 main .list-group-item.active:hover {
     background-color: rgba(32, 201, 151, 0.18) !important;
 }
+
+/* --- Saisie assistée d'adresses (Base Adresse Nationale) --- */
+.adr-field { position: relative; }
+/* sécurité : si un champ assisté se trouvait dans une carte, ne pas rogner la liste */
+.card:has(.adr-field) { overflow: visible; }
+.adr-suggest {
+  display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 1080;
+  background: #fff; border: 1px solid #cbd5e1; border-radius: 0 0 .4rem .4rem;
+  box-shadow: 0 8px 20px rgba(0,0,0,.10); max-height: 15rem; overflow-y: auto;
+}
+.adr-item { padding: .5rem .7rem; font-size: .9rem; cursor: pointer; border-top: 1px solid #f1f5f9; }
+.adr-item:first-child { border-top: 0; }
+.adr-item:hover, .adr-item.active { background: #e8f5f4; }
