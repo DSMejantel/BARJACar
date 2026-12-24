@@ -26,10 +26,6 @@ select
     'directions'             as icon,
     'Départ et arrivée' as description;
 select 
-    'Carte'   as title,
-    'map-check'                 as icon,
-    'Vérification sur la carte' as description;
-select 
     'Aller' as title,
     'paramètres du ou des trajets' as description,
     'clock'            as icon;
@@ -51,6 +47,10 @@ SELECT 'alert' as component,
     TRUE as dismissible,
     'car' as icon,
     'green' as color;
+
+-- Aperçu du trajet créé
+SELECT 'dynamic' AS component, sqlpage.run_sql('_carte_trajet.sql', json_object('id', $id)) AS properties
+WHERE $id IS NOT NULL AND EXISTS (SELECT 1 FROM trajets WHERE id = $id);
     
 select 
     'index.sql'       as link,

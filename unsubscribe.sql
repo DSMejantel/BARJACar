@@ -10,7 +10,7 @@ SELECT 'json' AS component;
 
 -- 3. Suppression des souscriptions Push de l'utilisateur
 DELETE FROM user_push_subscriptions 
-WHERE user_id = $user_id;
+WHERE user_id = $user_id AND sqlpage.request_method() = 'POST';
 
 -- 4. Retour JSON pour le JS
 SELECT 

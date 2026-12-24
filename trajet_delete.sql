@@ -1,6 +1,11 @@
 SELECT 'redirect' AS component,
         '/comptes/signin.sql?error' AS link
  WHERE NOT EXISTS (SELECT 1 FROM login_session WHERE id=sqlpage.cookie('session'));
+-- Réservé au propriétaire
+SET utilisateur = (SELECT username FROM login_session WHERE id = sqlpage.cookie('session'));
+SELECT 'redirect' AS component, '/index.sql?restriction' AS link
+WHERE NOT EXISTS (SELECT 1 FROM trajets WHERE id = $trajet_id AND user_id = $utilisateur);
+
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
 
@@ -9,20 +14,12 @@ SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
         
 SELECT 'alert' as component,
     'Annulation de trajet' as title,
-    'Le ' || strftime('%d/%m', jour) || ' à ' || strftime('%Hh%M', heure) || ' pour **' || TRIM(arrivee) || '** depuis ' || depart as description_md,
-     $info AS description_md,
+    'Le ' || strftime('%d/%m', jour) || ' à ' || strftime('%Hh%M', heure) || ' pour **' || replace(TRIM(arrivee), '[', '&#91;') || '** depuis ' || replace(depart, '[', '&#91;') as description_md,
     'alert-circle' as icon,
     'orange' as color
     FROM trajets WHERE id = $trajet_id;
-select 
-    '/index.sql?tab=3&stab=1'       as link,
-    'Je ne change rien' as title,
-    'orange'    as color;    
-select 
-    'trajet_delete_update.sql?trajet_id='||$trajet_id       as link,
-    'Je confirme la suppression' as title,
-    'secondary'    as color;
 
-
-    
-
+SELECT 'form' as component, 'trajet_delete_update.sql' as action, 'Je confirme la suppression' as validate, 'red' as validate_color;
+SELECT 'hidden' as type, 'trajet_id' as name, $trajet_id as value;
+SELECT 'button' as component;
+SELECT 'Je ne change rien' as title, '/index.sql?tab=3&stab=1' as link, 'orange' as color;

@@ -1,4 +1,5 @@
 -- 1. Intégration du Shell
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
 -- 2. En-tête de la page

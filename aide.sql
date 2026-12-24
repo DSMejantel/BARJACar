@@ -4,11 +4,6 @@ SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_in
 
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
---Insertion dans la base
- INSERT INTO aires(covoit, covoit_Lon, covoit_Lat) 
-    SELECT :covoit, :Lon, :Lat WHERE :covoit IS NOT NULL;
-
-
 SELECT 'alert' as component,
     'Pourquoi ce site "BARJACar" ?' as title,
     'Suite à la consultation des habitants de Barjac, la question de faciliter le covoiturage via des aires identifiées et des outils en ligne a été formulée plusieurs fois. Le conseil municipal a donc fait le choix d''un site utilisable gratuitement, accessible avec un téléphone connecté et une adresse mail. C''est un outil entièrement développé par l''équipe municipale de Barjac.' 
@@ -60,7 +55,7 @@ SELECT 'alert' as component,
     
 SELECT 'alert' as component,
     'Où cliquer pour réserver ?' as title,
-    'C''est tout simple : tu cliques sur la petite main à droite de la destination qui t''intéresse et ensuite tu es dirigé vers le formulaire de réservation.' 
+    'C''est tout simple : dans le calendrier, tu cliques sur le trajet qui t''intéresse et tu es dirigé vers le formulaire de réservation.' 
     as description_md,
     TRUE as dismissible,
     'hand-click' as icon,
@@ -68,7 +63,7 @@ SELECT 'alert' as component,
 
 SELECT 'alert' as component,
     'Comment savoir s''il reste des places?' as title,
-    'Le nombre de silouhettes indique le nombre de places disponibles. De plus la destination apparait en vert. S''il ne reste plus de place, la ligne est surlignée en rouge.' 
+    'Dans le calendrier, le nombre de places disponibles est indiqué sous chaque destination. S''il ne reste plus de place, le trajet apparaît en rouge avec la mention « complet ».' 
     as description_md,
     TRUE as dismissible,
     'users-group' as icon,

@@ -16,6 +16,11 @@ SELECT 'alert' as component,
     'red' as color
 WHERE $restriction IS NOT NULL;
 
+SELECT 'alert' as component, 'Attention' as title, 'alert-circle' as icon, 'red' as color,
+    CASE $erreur WHEN 'adresse' THEN 'Cette destination n''a pas été reconnue. Précisez-la (commune, code postal).'
+                 ELSE 'La demande n''a pas été enregistrée : vérifiez la destination, la date et l''heure.' END as description
+WHERE $erreur IS NOT NULL;
+
 -- Nouveau besoin   
 select 
     'divider' as component,
@@ -24,11 +29,12 @@ select
       
 SELECT 
     'form' as component,
-    'besoin_ajout_carte.sql' as action,
-    'besoin_ajout_carte' as id,
+    'besoin_valider.sql' as action,
+    'besoin' as id,
     ''  as validate;
-SELECT 'hidden' as type, 'user' as name, user_info.username as value FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session');
 select 'besoin' as name, 'Destination' as label, 'Je saisis le nom de la commune' as placeholder, 4 as width, TRUE as required; 
+SELECT 'hidden' as type, 'besoin_Lon' as name, '' as value;
+SELECT 'hidden' as type, 'besoin_Lat' as name, '' as value;
 SELECT 'Date' AS label, 'dep_date' AS name, 'date' as type, (select date('now')) as value, 4 as width, TRUE as required; 
 SELECT 'Heure d''arrivée' AS label, 'heure' AS name, 'time' as type, strftime('%H:%M','now') as value, 4 as width, TRUE as required; 
 SELECT 'infos' as name, 'Précisions' as label, 12 as width;
@@ -37,11 +43,11 @@ select
     'button' as component,
     'center' as justify;    
 select 
-    'besoin_ajout_carte' as form,
-    'besoin_ajout_carte.sql' as link,
+    'besoin' as form,
+    'besoin_valider.sql' as link,
     'orange'    as outline,
     'world' as icon,
-    'Je vérifie ma demande'  as title; 
+    'J''enregistre ma demande'  as title; 
 
 
 

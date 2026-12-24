@@ -1,3 +1,6 @@
+-- Page aussi accessible directement : le groupe est relu dans la session, jamais dans l'URL
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
+
 -- A. Traitement : Marquer comme lu si un ID est passé en paramètre
 UPDATE notifications 
 SET is_read = 1 
@@ -21,10 +24,11 @@ WHERE id = $notif_id
       WHERE id = sqlpage.cookie('session')
   ) AND $group_id>0;
 
-SELECT 
-    '**'||title||'**'||CHAR(10)||CHAR(10)||message AS contents_md
-FROM notifications 
-WHERE id = $notif_id 
+SELECT
+    '**'||title||'**'||CHAR(10)||CHAR(10)||replace(message, '[', '&#91;')
+    || coalesce(CHAR(10)||CHAR(10)||'[![](/icons/messages.svg) Répondre]('||lien||')', '') AS contents_md
+FROM notifications
+WHERE id = $notif_id
   AND user_id = (
       SELECT username 
       FROM login_session 

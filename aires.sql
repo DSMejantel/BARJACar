@@ -4,7 +4,7 @@ SELECT 'redirect' AS component,
 SET group_id = (SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
 SELECT 'redirect' AS component,
         'index.sql?restriction' AS link
-        WHERE $group_id<3;
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 3;
 
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
@@ -16,15 +16,10 @@ SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
     SELECT :covoit, :Lon, :Lat WHERE :covoit IS NOT NULL;
     
 
--- Liste et ajout
-select 
-    'card' as component,
-    2  as columns;
-select 
-    '/aires/form.sql?_sqlpage_embed' as embed;
-select 
-    '/aires/carte.sql?_sqlpage_embed' as embed;
-    
+-- Bouton vers la page autonome de saisie (carte cliquable)
+select 'button' as component;
+select 'Nouveau point de covoiturage' as title, '/aires/form.sql' as link, 'plus' as icon, 'teal' as color;
+
 select 'list' as component,
     'Aires' as title,
     '' as empty_title,
@@ -40,6 +35,6 @@ covoit as title,
     WHERE arrets.aire_id = aires.id
   ) THEN '/aires/aire_delete.sql?id='||id
   ELSE NULL END as delete_link    
-      FROM aires ORDER BY covoit;
+      FROM aires WHERE coalesce(prive, 0) = 0 ORDER BY covoit;
 
  

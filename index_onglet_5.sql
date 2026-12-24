@@ -1,3 +1,6 @@
+-- Page aussi accessible directement : le groupe est relu dans la session, jamais dans l'URL
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
+
 SELECT 
     'button' AS component,
     'sm'     AS size,
@@ -18,4 +21,4 @@ SELECT covoit AS title,
   covoit_Lat AS latitude,
   covoit_Lon AS longitude,
   'bus-stop' AS icon
-FROM aires;
+FROM aires WHERE coalesce(prive, 0) = 0;

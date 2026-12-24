@@ -1,3 +1,6 @@
+-- Page aussi accessible directement : le groupe est relu dans la session, jamais dans l'URL
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
+
 SELECT 'alert' AS component,
     'C''est bon !' AS title,
     'La demande de destination a bien été prise en compte.' 
@@ -35,7 +38,7 @@ SELECT
 SELECT 
     'help' AS icon,
     '#help2' AS link,
-    'teal' AS color;
+    'teal' AS color WHERE $group_id>0;
 
 SELECT 'map' AS component,
   'Les destinations demandées' AS title,
@@ -47,8 +50,8 @@ SELECT besoin AS title,
   besoin_Lat AS latitude,
   besoin_Lon AS longitude,
   'map-search' AS icon,
-  '/index.sql?tab=2&recherche='||besoin AS link,
-  CASE WHEN count(distinct id)>1 THEN count(distinct id)||' demandes pour '||besoin ELSE count(distinct id)||' demande pour '||besoin END AS description_md
+  '/index.sql?tab=2&recherche='||replace(replace(replace(replace(replace(replace(replace(replace(replace(besoin, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') AS link,
+  CASE WHEN count(distinct id)>1 THEN count(distinct id)||' demandes pour '||replace(besoin, '[', '&#91;') ELSE count(distinct id)||' demande pour '||replace(besoin, '[', '&#91;') END AS description_md
 FROM besoins WHERE $group_id>0 GROUP BY besoin;
       
 SELECT 'list' AS component,

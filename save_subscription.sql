@@ -21,6 +21,7 @@ SELECT
     :p256dh,
     :auth
 WHERE $user_id IS NOT NULL -- S'assure que l'utilisateur est bien authentifié
+  AND :endpoint LIKE 'https://%' AND length(:endpoint) < 1000
 ON CONFLICT(endpoint) DO UPDATE SET
     user_id = EXCLUDED.user_id,
     p256dh = EXCLUDED.p256dh,

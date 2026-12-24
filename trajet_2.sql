@@ -16,6 +16,22 @@ SELECT 'alert' as component,
     'red' as color
 WHERE $restriction IS NOT NULL;
 
+-- Coordonnées : fournies par les suggestions, sinon géocodées via la Base Adresse Nationale (service public)
+SET dgeo = (SELECT sqlpage.fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' || sqlpage.url_encode(:user_search_D)) WHERE coalesce(:dep_Lat, '') = '');
+SET ageo = (SELECT sqlpage.fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' || sqlpage.url_encode(:user_search_A)) WHERE coalesce(:arr_Lat, '') = '');
+SET d_lon = coalesce(nullif(:dep_Lon, ''), json_extract($dgeo, '$.features[0].geometry.coordinates[0]'));
+SET d_lat = coalesce(nullif(:dep_Lat, ''), json_extract($dgeo, '$.features[0].geometry.coordinates[1]'));
+SET a_lon = coalesce(nullif(:arr_Lon, ''), json_extract($ageo, '$.features[0].geometry.coordinates[0]'));
+SET a_lat = coalesce(nullif(:arr_Lat, ''), json_extract($ageo, '$.features[0].geometry.coordinates[1]'));
+
+SELECT 'redirect' AS component, 'trajet.sql?erreur=adresse' AS link
+WHERE $d_lat IS NULL OR $a_lat IS NULL;
+
+-- Aires proches du trajet (couloir autour du segment départ -> arrivée)
+SET marge_km = 1;
+SET x_couloir = sqlpage.run_sql('aires_couloir.sql', json_object('d_lon', $d_lon, 'd_lat', $d_lat, 'a_lon', $a_lon, 'a_lat', $a_lat, 'marge_km', $marge_km));
+SET nb_couloir = (SELECT count(*) FROM aires_proches WHERE d2 <= $marge_km * $marge_km);
+
 -- Étapes
 select 
     'steps'  as component,
@@ -25,10 +41,6 @@ select
     'Trajet' as title,
     'directions'             as icon,
     'Départ et arrivée' as description;
-select 
-    'Carte'   as title,
-    'map-check'                 as icon,
-    'Vérification sur la carte' as description;
 select 
     'Aller' as title,
     'paramètres du ou des trajets' as description,
@@ -54,16 +66,27 @@ select
 
 select 'user_search_D' as name, 'Départ' as label, :user_search_D as value, 'home' as prefix_icon, TRUE as readonly, 4 as width;
 select 'user_search_A' as name, 'Arrivée' as label, :user_search_A as value, 'map-route' as prefix_icon, TRUE as readonly, 4 as width;
-SELECT 'hidden' as type, 'username' as name, user_info.username as value FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session');
-SELECT 'hidden' as type, 'courriel' as name, user_info.courriel as value FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session');
-SELECT 'hidden' as type, 'dep_Lon' as name, :dep_Lon as value;
-SELECT 'hidden' as type, 'dep_Lat' as name, :dep_Lat as value;
-SELECT 'hidden' as type, 'arr_Lon' as name, :arr_Lon as value;
-SELECT 'hidden' as type, 'arr_Lat' as name, :arr_Lat as value;
+SELECT 'hidden' as type, 'dep_Lon' as name, $d_lon as value;
+SELECT 'hidden' as type, 'dep_Lat' as name, $d_lat as value;
+SELECT 'hidden' as type, 'arr_Lon' as name, $a_lon as value;
+SELECT 'hidden' as type, 'arr_Lat' as name, $a_lat as value;
 
-SELECT 'aire[]' AS name, 'Aires sur le trajet' AS label, 'bus-stop' as prefix_icon, TRUE as required, 'Je sélectionne un ou plusieurs points de rencontre (voir carte ci-dessus)' as placeholder, 'select' AS type, 4 as width, true as multiple, true as dropdown, json_group_array(json_object("label" , covoit, "value", id,'selected', id IN (
-                SELECT CAST(value AS INTEGER) 
-                FROM json_each(COALESCE(NULLIF(:aire, ''), '[]'))))) as options FROM (select * FROM aires ORDER BY covoit ASC);
+SELECT 'aire[]' AS name, 'Aires sur le trajet' AS label, 'bus-stop' as prefix_icon, TRUE as required, 'Points de rencontre proches du trajet (dont votre point de départ)' as placeholder, 'Toutes les aires proches de votre trajet sont présélectionnées automatiquement. Retirez celles où vous ne souhaitez pas vous arrêter.' as description, 'select' AS type, 4 as width, true as multiple, true as dropdown, json_group_array(json_object('label', label, 'value', val, 'selected', sel)) as options
+FROM (
+  SELECT ord, label, val, sel FROM (
+    -- Le point de départ lui-même (utile quand aucune aire n'est proche, typiquement au retour)
+    SELECT 0 AS ord, 'Mon point de départ : ' || :user_search_D AS label, 0 AS val,
+           (0 IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]')))) AS sel
+    UNION ALL
+    SELECT 1 AS ord, covoit AS label, id AS val,
+           CASE WHEN COALESCE(NULLIF(:aire, ''), '') <> ''
+                     THEN (id IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]'))))
+                WHEN d2 <= $marge_km * $marge_km THEN 1
+                ELSE 0 END AS sel
+    FROM aires_proches
+    WHERE d2 <= $marge_km * $marge_km OR $nb_couloir = 0 OR id IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]')))
+  ) ORDER BY ord, label
+);
 
 SELECT 'Date' AS label, 'dep_date' AS name, 'date' as type, (select date('now')) as value, 'calendar-week' as prefix_icon, 4 as width, TRUE as required;
 SELECT 'Heure d''arrivée' AS label, 'heure' AS name, 'time' as type, strftime('%H:%M','now') as value, 'clock' as prefix_icon, 4 as width, TRUE as required;

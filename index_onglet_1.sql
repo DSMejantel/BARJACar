@@ -1,3 +1,6 @@
+-- Page aussi accessible directement : le groupe est relu dans la session, jamais dans l'URL
+SET group_id = coalesce((SELECT user_info.groupe FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session')), 0);
+
 ------------------------------------------------
 --- Carte pour non-connectés ---
 ------------------------------------------------
@@ -22,8 +25,8 @@ CASE
   ELSE
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END 
     || ' pour ' || (SUM(places) - SUM(reserves)) || ' places proposées '
-END || '[![](/icons/eye-search.svg)](/index.sql?tab=2&recherche=' || REPLACE(arrivee, ' ', '%20') || ' "je visualise les trajets")' AS description_md,
-  '/index.sql?tab=2&recherche='||arrivee AS link
+END || '[![](/icons/eye-search.svg)](/index.sql?tab=2&recherche=' || replace(replace(replace(replace(replace(replace(replace(replace(replace(arrivee, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') || ' "je visualise les trajets")' AS description_md,
+  '/index.sql?tab=2&recherche='||replace(replace(replace(replace(replace(replace(replace(replace(replace(arrivee, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') AS link
 FROM trajets WHERE datetime(date(jour))>datetime(date('now', '-1 day')) and $group_id=0 GROUP BY arr_Lat, arr_Lon;
 
 ----------------------------------------------
@@ -66,8 +69,8 @@ CASE
   ELSE
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END 
     || ' pour ' || (SUM(places) - SUM(reserves)) || ' places proposées '
-END || '[![](/icons/eye-search.svg)](/index.sql?tab=2&recherche=' || REPLACE(arrivee, ' ', '%20') || ' "je visualise les trajets")' AS description_md,
-  '/index.sql?tab=2&recherche='||arrivee AS link
+END || '[![](/icons/eye-search.svg)](/index.sql?tab=2&recherche=' || replace(replace(replace(replace(replace(replace(replace(replace(replace(arrivee, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') || ' "je visualise les trajets")' AS description_md,
+  '/index.sql?tab=2&recherche='||replace(replace(replace(replace(replace(replace(replace(replace(replace(arrivee, '%', '%25'), '&', '%26'), '#', '%23'), '+', '%2B'), ' ', '%20'), '(', '%28'), ')', '%29'), '[', '%5B'), '"', '%22') AS link
 FROM trajets WHERE datetime(date(jour))>datetime(date('now', '-1 day')) and $group_id>0 GROUP BY arr_Lat, arr_Lon;
 
 -- Liste
