@@ -1,5 +1,5 @@
 // clé publique VAPID (identique à celle dans send-pushes.js)
-const VAPID_PUBLIC_KEY = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
+const VAPID_PUBLIC_KEY = 'BPVP3-KHxDJKYKKSfp5VrB4404un1XOxz92wH2PimK_ZmyQPU4kNvUL7cscTpL7aywnCKefiJKTBUFjaKK_DgrY';
 
 
 // Convertit la clé VAPID Base64 en Uint8Array pour le navigateur
