@@ -1,0 +1,433 @@
+{{!--
+  Composant SQLPage : calendar (version BARJACar : vues mois / semaine / jour, recherche,
+  numéros de semaine, liste du mois sur mobile)
+  À placer dans : sqlpage/templates/calendar.handlebars
+
+  Propriétés de haut niveau (toutes facultatives) :
+    id          identifiant HTML du calendrier
+    title       titre affiché (par défaut : "décembre 2026", selon la locale)
+    month       mois affiché au format YYYY-MM (par défaut : paramètre d'URL, sinon mois courant)
+    week_start  1 = lundi (défaut), 0 = dimanche
+    locale      locale des noms de jours/mois (défaut : fr-FR)
+    param       nom du paramètre d'URL pour la navigation (défaut : month)
+    tab         valeur du paramètre "tab" à conserver lors d'une recherche
+    search_placeholder  affiche une barre de recherche avec cette indication
+    search_value        recherche en cours (paramètre d'URL "recherche")
+    week_numbers        vrai pour afficher les numéros de semaine ISO
+    default_view        vue initiale : month (défaut), week ou day
+    empty       message affiché quand le mois ne contient aucun événement
+
+  Propriétés de ligne (un événement par ligne) :
+    date         (obligatoire) YYYY-MM-DD (une date/heure complète est acceptée)
+    title        libellé de l'événement
+    time         heure affichée avant le libellé (ex. 14:30)
+    color        couleur Tabler : blue, red, green, orange, purple, azure... (défaut : blue)
+    link         URL ouverte au clic
+    depart       lieu de départ ; affiché sur une 2e ligne avec une icône d'origine (Tabler)
+    detail       complément (ex. "3 places") ajouté à la ligne départ, ou seul si pas de départ
+    description  infobulle
+--}}
+<div class="card my-3 sqlpage-calendar" role="region" aria-label="Calendrier des événements"
+     {{#if id}}id="{{id}}"{{/if}}
+     data-month="{{month}}"
+     data-week-start="{{default week_start 1}}"
+     data-locale="{{default locale 'fr-FR'}}"
+     data-param="{{default param 'month'}}"
+     data-default-view="{{default default_view 'month'}}"
+     data-week-numbers="{{#if week_numbers}}1{{/if}}">
+
+  <div class="card-header cal-toolbar">
+    <div class="cal-nav">
+      <a class="btn btn-ghost-secondary cal-prev" href="#" aria-label="Précédent">&lsaquo;</a>
+      <h3 class="card-title text-capitalize cal-title">{{title}}</h3>
+      <a class="btn btn-ghost-secondary cal-next" href="#" aria-label="Suivant">&rsaquo;</a>
+    </div>
+    <div class="btn-group cal-views" role="group" aria-label="Choisir la vue">
+      <button type="button" class="btn cal-view-btn" data-view="month">Mois</button>
+      <button type="button" class="btn cal-view-btn" data-view="week">Semaine</button>
+      <button type="button" class="btn cal-view-btn" data-view="day">Jour</button>
+    </div>
+  </div>
+
+  {{#if search_placeholder}}
+  <form method="get" class="cal-search" role="search">
+    <input type="hidden" name="tab" value="{{tab}}">
+    <input type="hidden" name="{{default param 'month'}}" value="{{month}}">
+    <input type="search" name="recherche" value="{{search_value}}" placeholder="{{search_placeholder}}" aria-label="{{search_placeholder}}" class="form-control">
+    <button type="submit" class="btn btn-teal">Filtrer</button>
+    {{#if search_value}}<a class="btn btn-outline-secondary" href="?tab={{tab}}&amp;{{default param 'month'}}={{month}}">Effacer</a>{{/if}}
+  </form>
+  {{/if}}
+
+  <div class="cal-grid cal-head" aria-hidden="true"></div>
+  <div class="cal-grid cal-body"></div>
+
+  <p class="cal-empty" hidden>{{default empty 'Aucun événement ce mois-ci.'}}</p>
+
+  <!-- Liste du mois : affichée sur petit écran et sans JavaScript (vue mois uniquement) -->
+  <ul class="cal-events">
+    {{#each_row}}
+    <li data-date="{{date}}">
+      <span class="cal-date">{{date}}</span>
+      <a class="cal-event badge" data-color="{{default color 'blue'}}"
+         {{#if link}}href="{{link}}"{{/if}}
+         {{#if description}}title="{{description}}"{{/if}}>
+        <span class="cal-line">
+          {{icon_img 'flag'}}
+          <span class="cal-txt"><span class="visually-hidden">Arrivée : </span>{{#if time}}<strong class="cal-time">{{time}}</strong> {{/if}}{{title}}</span>
+        </span>
+        {{#if depart}}
+        <span class="cal-line cal-dep">
+          {{icon_img 'home-move'}}
+          <span class="cal-txt"><span class="visually-hidden">Départ : </span>{{depart}}{{#if detail}} · {{detail}}{{/if}}</span>
+        </span>
+        {{else}}
+        {{#if detail}}<span class="cal-detail">{{detail}}</span>{{/if}}
+        {{/if}}
+      </a>
+    </li>
+    {{/each_row}}
+  </ul>
+</div>
+
+<style>
+  .sqlpage-calendar { --cal-border: var(--tblr-border-color, #dce1e7); }
+  .sqlpage-calendar .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .sqlpage-calendar .cal-dow {
+    padding: .5rem; text-align: center; font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; color: #0f5f5a;
+    background: #e8f5f4;
+    border-bottom: 1px solid var(--cal-border);
+  }
+  .sqlpage-calendar .cal-day {
+    min-height: 6.5rem; padding: .35rem; overflow: hidden;
+    border-right: 1px solid var(--cal-border);
+    border-bottom: 1px solid var(--cal-border);
+  }
+  .sqlpage-calendar .cal-day:nth-child(7n) { border-right: 0; }
+  .sqlpage-calendar .cal-out { background: var(--tblr-bg-surface-secondary, #f6f8fb); }
+  .sqlpage-calendar .cal-out .cal-num { opacity: .4; }
+  .sqlpage-calendar .cal-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.75rem; height: 1.75rem; font-size: .85rem; border-radius: 50%;
+  }
+  .sqlpage-calendar .cal-today { box-shadow: inset 0 0 0 2px #c2410c; }
+  .sqlpage-calendar .cal-today .cal-num { background: #c2410c; color: #fff; font-weight: 700; }
+  .sqlpage-calendar .cal-event {
+    display: block;
+    margin-top: .25rem; text-align: left; font-weight: 500; font-size: .72rem; line-height: 1.25;
+    white-space: normal; overflow: hidden; overflow-wrap: anywhere; text-decoration: none;
+  }
+  .sqlpage-calendar .cal-prev, .sqlpage-calendar .cal-next { font-size: 1.6rem; line-height: 1; padding: .2rem .8rem; }
+  .sqlpage-calendar .cal-event:hover, .sqlpage-calendar .cal-event:focus-visible { text-decoration: underline; }
+  /* Événements : fond plein et texte blanc (contraste AA) à la place des teintes claires de Tabler */
+  .sqlpage-calendar .cal-event { color: #fff !important; background-color: #1f4fa0 !important; padding: .2rem .45rem; border-radius: .4rem; }
+  .sqlpage-calendar .cal-event .cal-time { font-weight: 700; }
+  .sqlpage-calendar .cal-event[data-color="green"]  { background-color: #2f6038 !important; }
+  .sqlpage-calendar .cal-event[data-color="orange"] { background-color: #a14a0e !important; }
+  .sqlpage-calendar .cal-event[data-color="azure"]  { background-color: #1d5f8c !important; }
+  .sqlpage-calendar .cal-event[data-color="purple"] { background-color: #6b3f9e !important; }
+  .sqlpage-calendar .cal-event[data-color="teal"]   { background-color: #0f6b66 !important; }
+  .sqlpage-calendar .cal-event[data-color="red"]    { background-color: #a8261f !important; }
+  .sqlpage-calendar .cal-event[data-color="blue"]   { background-color: #1f4fa0 !important; }
+  .sqlpage-calendar .cal-event:hover, .sqlpage-calendar .cal-event:focus-visible { filter: brightness(1.15); outline: 2px solid #222; outline-offset: 1px; }
+  .sqlpage-calendar .cal-line { display: flex; align-items: flex-start; gap: .25rem; }
+  .sqlpage-calendar .cal-line svg { width: 1em; height: 1em; flex: 0 0 auto; margin-top: .14em; }
+  .sqlpage-calendar .cal-dep { font-weight: 400; opacity: .92; }
+  .sqlpage-calendar .cal-txt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .sqlpage-calendar .cal-event > .cal-detail { font-size: .92em; font-weight: 400; margin-top: .1rem; }
+  .sqlpage-calendar .cal-week { float: right; padding: .3rem .15rem 0 0; font-size: .68rem; color: var(--tblr-secondary, #5b6776); }
+  .sqlpage-calendar .cal-search { display: flex; flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid var(--cal-border); }
+  .sqlpage-calendar .cal-search .form-control { flex: 1 1 9rem; min-width: 0; }
+  .sqlpage-calendar .cal-empty { margin: 0; padding: .9rem; text-align: center; color: var(--tblr-secondary, #5b6776); }
+  .sqlpage-calendar .cal-events { list-style: none; margin: 0; padding: .5rem .75rem .75rem; }
+  .sqlpage-calendar .cal-events li { padding: .45rem 0; }
+  .sqlpage-calendar .cal-events .cal-date { display: block; font-size: .85rem; font-weight: 700; color: #0f5f5a; }
+  .sqlpage-calendar .cal-events .cal-event { font-size: .95rem; padding: .6rem .75rem; }
+  .sqlpage-calendar .cal-events li[hidden] { display: none; }
+
+  /* Barre d'outils : navigation + sélecteur de vue */
+  .sqlpage-calendar .cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+  .sqlpage-calendar .cal-nav { display: flex; align-items: center; gap: .25rem; flex: 1 1 auto; min-width: 0; }
+  .sqlpage-calendar .cal-nav .cal-title { margin: 0 auto; }
+  .sqlpage-calendar .cal-views .cal-view-btn { font-size: .8rem; padding: .25rem .6rem; border: 1px solid var(--cal-border); background: #fff; color: #0f5f5a; }
+  .sqlpage-calendar .cal-views .cal-view-btn.active { background: #0f6b66; color: #fff; border-color: #0f6b66; }
+
+  /* Vue semaine : 7 colonnes, cellules plus hautes avec le détail complet */
+  .sqlpage-calendar.view-week .cal-day,
+  .sqlpage-calendar.view-day .cal-day { min-height: 9rem; }
+  .sqlpage-calendar.view-week .cal-txt,
+  .sqlpage-calendar.view-day .cal-txt { -webkit-line-clamp: unset; line-clamp: unset; display: block; }
+  .sqlpage-calendar.view-week .cal-event,
+  .sqlpage-calendar.view-day .cal-event { font-size: .8rem; }
+  .sqlpage-calendar .cal-daylabel { display: block; font-size: .72rem; font-weight: 700; color: #0f5f5a; text-transform: capitalize; }
+
+  /* Vue jour : une seule colonne (agenda) */
+  .sqlpage-calendar.view-day .cal-head { display: none; }
+  .sqlpage-calendar.view-day .cal-body { grid-template-columns: 1fr; }
+  .sqlpage-calendar.view-day .cal-day { min-height: 0; border-right: 0; }
+  .sqlpage-calendar.view-day .cal-event { font-size: .95rem; padding: .55rem .7rem; }
+  .sqlpage-calendar.view-day .cal-empty-day { padding: 1.2rem; text-align: center; color: var(--tblr-secondary, #5b6776); }
+
+  /* La liste mensuelle (mobile/sans JS) ne concerne que la vue mois */
+  @media (min-width: 577px) { .sqlpage-calendar[data-ready] .cal-events { display: none; } }
+  .sqlpage-calendar[data-ready]:not(.view-month) .cal-events { display: none; }
+
+  /* Petits écrans : vue mois en points ; semaine défilable horizontalement */
+  @media (max-width: 576px) {
+    .sqlpage-calendar.view-month .cal-day { min-height: 3.4rem; padding: .15rem; text-align: center; }
+    .sqlpage-calendar .cal-dow { padding: .3rem 0; font-size: .65rem; }
+    .sqlpage-calendar .cal-week { display: none; }
+    .sqlpage-calendar.view-month .cal-body .cal-event {
+      display: inline-block; width: .7rem; height: .7rem; padding: 0; margin: .1rem .08rem 0; -webkit-line-clamp: unset;
+      border-radius: 50%; font-size: 0; overflow: hidden; pointer-events: none;
+    }
+    .sqlpage-calendar.view-month .cal-body .cal-event > span { display: none; }
+    /* Vue semaine sur petit écran : empilement vertical (pas de défilement horizontal) */
+    .sqlpage-calendar.view-week .cal-head { display: none; }
+    .sqlpage-calendar.view-week .cal-body { grid-template-columns: 1fr; }
+    .sqlpage-calendar.view-week .cal-day {
+      min-height: 0; border-right: 0; padding: .55rem .7rem;
+    }
+    .sqlpage-calendar.view-week .cal-day:last-child { border-bottom: 0; }
+    .sqlpage-calendar.view-week .cal-daylabel { font-size: .9rem; margin-bottom: .15rem; }
+    .sqlpage-calendar.view-week .cal-today { box-shadow: inset 3px 0 0 #c2410c; }
+  }
+</style>
+
+<script nonce="{{@csp_nonce}}">
+(function () {
+  document.querySelectorAll('.sqlpage-calendar:not([data-ready])').forEach(function (root) {
+    root.dataset.ready = '1';
+    var locale = root.dataset.locale || 'fr-FR';
+    var ws = parseInt(root.dataset.weekStart, 10) || 0;
+    var param = root.dataset.param || 'month';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var urlParam = function (n) { return new URL(location.href).searchParams.get(n); };
+
+    // Mois affiché : propriété "month", sinon paramètre d'URL, sinon mois courant
+    var m = (root.dataset.month || urlParam(param) || '').slice(0, 7);
+    var y, mo;
+    if (/^\d{4}-\d{2}$/.test(m)) { y = +m.slice(0, 4); mo = +m.slice(5, 7) - 1; }
+    else { var now = new Date(); y = now.getFullYear(); mo = now.getMonth(); }
+
+    var todayIso = iso(new Date());
+
+    // Plage réellement chargée côté serveur : mois ± 6 jours (voir la requête SQL)
+    var loadStart = new Date(y, mo, 1 - 6);
+    var loadEnd = new Date(y, mo + 1, 1 + 6);
+    var inRange = function (d) { return d >= loadStart && d <= loadEnd; };
+
+    // État : vue + date de focus (pour semaine/jour)
+    var view = (urlParam('vue') || root.dataset.defaultView || 'month');
+    if (['month', 'week', 'day'].indexOf(view) < 0) view = 'month';
+    var focusStr = urlParam('jour');
+    var focus;
+    if (focusStr && /^\d{4}-\d{2}-\d{2}$/.test(focusStr)) focus = new Date(focusStr + 'T12:00');
+    else focus = (todayIso.slice(0, 7) === y + '-' + pad(mo + 1)) ? new Date(todayIso + 'T12:00') : new Date(y, mo, 1, 12);
+
+    var isoWeek = function (d) {
+      var t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 4 - (d.getDay() || 7));
+      return Math.ceil((Math.round((t - new Date(t.getFullYear(), 0, 1)) / 864e5) + 1) / 7);
+    };
+    var startOfWeek = function (d) {
+      var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      var off = (x.getDay() - ws + 7) % 7;
+      x.setDate(x.getDate() - off);
+      return x;
+    };
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+
+    // Événements regroupés par jour (on garde les originaux, on clone à chaque rendu)
+    var byDate = {};
+    root.querySelectorAll('.cal-events > li').forEach(function (li) {
+      var k = (li.dataset.date || '').slice(0, 10);
+      (byDate[k] = byDate[k] || []).push(li.querySelector('.cal-event'));
+      li.querySelector('.cal-date').textContent =
+        new Date(k + 'T12:00').toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+    });
+    var evClone = function (k) {
+      return (byDate[k] || []).map(function (ev) { return ev.cloneNode(true); });
+    };
+
+    var head = root.querySelector('.cal-head');
+    var body = root.querySelector('.cal-body');
+    var title = root.querySelector('.cal-title');
+    var empty = root.querySelector('.cal-empty');
+
+    // En-tête des jours de la semaine (le 7 janvier 2024 est un dimanche)
+    var fillDow = function () {
+      head.innerHTML = '';
+      for (var i = 0; i < 7; i++) {
+        var dow = document.createElement('div');
+        dow.className = 'cal-dow';
+        dow.textContent = new Date(2024, 0, 7 + ((ws + i) % 7)).toLocaleDateString(locale, { weekday: 'short' });
+        head.appendChild(dow);
+      }
+    };
+
+    var small = window.matchMedia('(max-width: 576px)').matches;
+
+    // Construit une cellule-jour (vues mois et semaine)
+    var dayCell = function (d, opts) {
+      opts = opts || {};
+      var k = iso(d);
+      var cell = document.createElement('div');
+      cell.className = 'cal-day' + (opts.out ? ' cal-out' : '') + (k === todayIso ? ' cal-today' : '');
+      if (k === todayIso) cell.setAttribute('aria-current', 'date');
+      if (opts.weekLabel) {
+        var lab = document.createElement('span');
+        lab.className = 'cal-daylabel';
+        lab.textContent = cap(d.toLocaleDateString(locale, { weekday: 'short' })) + ' ' + d.getDate();
+        cell.appendChild(lab);
+      } else {
+        var num = document.createElement('span');
+        num.className = 'cal-num';
+        num.textContent = d.getDate();
+        cell.appendChild(num);
+        if (root.dataset.weekNumbers && d.getDay() === 1 && !small) {
+          var wk = document.createElement('span');
+          wk.className = 'cal-week';
+          wk.textContent = 'S' + isoWeek(d);
+          wk.title = 'Semaine ' + isoWeek(d);
+          cell.appendChild(wk);
+        }
+      }
+      var evs = evClone(k);
+      if (evs.length) {
+        cell.setAttribute('role', 'group');
+        cell.setAttribute('aria-label', d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }));
+      }
+      evs.forEach(function (ev) {
+        if (small && view === 'month') { ev.setAttribute('aria-hidden', 'true'); ev.removeAttribute('href'); }
+        cell.appendChild(ev);
+      });
+      return cell;
+    };
+
+    // ---- Rendus ----
+    function renderMonth() {
+      fillDow();
+      title.textContent = new Date(y, mo, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+      var first = new Date(y, mo, 1);
+      var offset = (first.getDay() - ws + 7) % 7;
+      var daysInMonth = new Date(y, mo + 1, 0).getDate();
+      var cells = Math.ceil((offset + daysInMonth) / 7) * 7;
+      var count = 0;
+      for (var j = 0; j < cells; j++) {
+        var d = new Date(y, mo, 1 - offset + j);
+        body.appendChild(dayCell(d, { out: d.getMonth() !== mo }));
+        if (d.getMonth() === mo && byDate[iso(d)]) count += byDate[iso(d)].length;
+      }
+      // Liste mensuelle (mobile/sans JS) : seulement les événements du mois affiché
+      root.querySelectorAll('.cal-events > li').forEach(function (li) {
+        li.hidden = (li.dataset.date || '').slice(0, 7) !== y + '-' + pad(mo + 1);
+      });
+      empty.hidden = count > 0;
+    }
+
+    function renderWeek() {
+      fillDow();
+      var s = startOfWeek(focus);
+      var e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
+      var fmt = { day: 'numeric', month: 'long' };
+      title.textContent = 'S' + isoWeek(s) + ' · ' +
+        s.toLocaleDateString(locale, { day: 'numeric', month: (s.getMonth() === e.getMonth() ? undefined : 'short') }) +
+        ' – ' + e.toLocaleDateString(locale, fmt) + ' ' + e.getFullYear();
+      var count = 0;
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i);
+        body.appendChild(dayCell(d, { weekLabel: true }));
+        if (byDate[iso(d)]) count += byDate[iso(d)].length;
+      }
+      empty.hidden = count > 0;
+    }
+
+    function renderDay() {
+      var k = iso(focus);
+      title.textContent = cap(focus.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+      var evs = evClone(k);
+      var col = document.createElement('div');
+      col.className = 'cal-day' + (k === todayIso ? ' cal-today' : '');
+      if (evs.length) {
+        evs.forEach(function (ev) { col.appendChild(ev); });
+      } else {
+        var none = document.createElement('div');
+        none.className = 'cal-empty-day';
+        none.textContent = 'Aucun trajet ce jour-là.';
+        col.appendChild(none);
+      }
+      body.appendChild(col);
+      empty.hidden = true;
+    }
+
+    function render() {
+      body.innerHTML = '';
+      root.classList.remove('view-month', 'view-week', 'view-day');
+      root.classList.add('view-' + view);
+      root.querySelectorAll('.cal-view-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.view === view);
+        b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false');
+      });
+      if (view === 'week') renderWeek();
+      else if (view === 'day') renderDay();
+      else renderMonth();
+    }
+
+    // ---- Navigation ----
+    // Met à jour l'URL sans recharger (focus/vue restent dans la plage déjà chargée)
+    var syncUrl = function () {
+      var u = new URL(location.href);
+      u.searchParams.set('vue', view);
+      if (view === 'month') u.searchParams.delete('jour');
+      else u.searchParams.set('jour', iso(focus));
+      u.searchParams.delete('booking');
+      history.replaceState(null, '', u.toString());
+    };
+    // Recharge la page sur un autre mois (quand la cible sort de la plage chargée)
+    var reloadTo = function (targetDate) {
+      var u = new URL(location.href);
+      u.searchParams.delete('booking');
+      u.searchParams.set(param, targetDate.getFullYear() + '-' + pad(targetDate.getMonth() + 1));
+      u.searchParams.set('vue', view);
+      if (view !== 'month') u.searchParams.set('jour', iso(targetDate)); else u.searchParams.delete('jour');
+      location.href = u.toString();
+    };
+
+    var go = function (dir) {
+      if (view === 'month') {
+        reloadTo(new Date(y, mo + dir, 1));
+        return;
+      }
+      var step = view === 'week' ? 7 : 1;
+      var next = new Date(focus.getFullYear(), focus.getMonth(), focus.getDate() + dir * step, 12);
+      // La semaine doit tenir entièrement dans la plage chargée
+      var lo = view === 'week' ? startOfWeek(next) : next;
+      var hi = view === 'week' ? new Date(lo.getFullYear(), lo.getMonth(), lo.getDate() + 6) : next;
+      if (inRange(lo) && inRange(hi)) {
+        focus = next; render(); syncUrl();
+      } else {
+        reloadTo(next);
+      }
+    };
+
+    root.querySelector('.cal-prev').addEventListener('click', function (e) { e.preventDefault(); go(-1); });
+    root.querySelector('.cal-next').addEventListener('click', function (e) { e.preventDefault(); go(1); });
+
+    root.querySelectorAll('.cal-view-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (view === b.dataset.view) return;
+        view = b.dataset.view;
+        // En passant en semaine/jour, on vise aujourd'hui si présent dans le mois, sinon le 1er
+        if (view !== 'month' && (iso(focus).slice(0, 7) !== y + '-' + pad(mo + 1))) {
+          focus = (todayIso.slice(0, 7) === y + '-' + pad(mo + 1)) ? new Date(todayIso + 'T12:00') : new Date(y, mo, 1, 12);
+        }
+        render(); syncUrl();
+      });
+    });
+
+    render();
+  });
+})();
+</script>
