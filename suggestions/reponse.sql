@@ -4,7 +4,7 @@ SELECT 'redirect' AS component,
  SET group_id = (SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE $group_id<'4';
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
 --Menu
 SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
 
@@ -14,9 +14,9 @@ select
     'text' as component,
     TRUE   as article,
     '
-> De '||username||'
+> De '||replace(username, '[', '&#91;')||'
 >
-> — '||idee||'
+> — '||replace(idee, '[', '&#91;')||'
 ' as contents_md
 FROM idees WHERE id=$id;
 
