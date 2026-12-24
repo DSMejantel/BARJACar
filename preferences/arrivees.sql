@@ -21,7 +21,7 @@ select 'list' as component,
     TRUE                   as compact;
 select 
    arrivee as title,
-  '/preferences/arrivee_delete.sql?id='||arrivee as delete_link    
+  '/preferences/arrivee_delete.sql?id='||sqlpage.url_encode(arrivee) as delete_link    
       FROM pref_arr WHERE user_id=$user_edit ORDER BY arrivee ASC;
 
  

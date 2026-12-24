@@ -14,7 +14,6 @@ SELECT 'form' AS component,
     ''AS validate,
     'teal'           as validate_color;
 
-SELECT 'hidden' as type, 'username' AS name, (SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')) as value;
 select  'arrivee'   as name, 'Lieu' as label, 'code postal et lieu précis' as placeholder;
     
 select 

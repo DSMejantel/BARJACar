@@ -21,7 +21,7 @@ select 'list' as component,
     TRUE                   as compact;
 select 
    depart as title,
-  '/preferences/depart_delete.sql?id='||depart as delete_link    
+  '/preferences/depart_delete.sql?id='||sqlpage.url_encode(depart) as delete_link    
       FROM pref_dep  WHERE user_id=$user_edit ORDER BY depart ASC;
 
  
