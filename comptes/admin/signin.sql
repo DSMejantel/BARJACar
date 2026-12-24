@@ -17,6 +17,10 @@ SELECT 'alert' as component,
     'red' as color
 WHERE $activation IS NOT NULL;
 
+SELECT 'alert' as component, 'Attention' as title, 'alert-circle' as icon, 'red' as color,
+    'Le mot de passe ne respecte pas les règles demandées.' as description
+WHERE $motdepasse IS NOT NULL;
+
 SELECT 'form' AS component,
     'Connexion' AS title,
     'auth' as id,

@@ -1,19 +1,20 @@
-SELECT 'redirect' AS component,
-        'signin.sql?activation' AS link
-WHERE :code<>(SELECT activation FROM user_info WHERE username=$user_edit);
+-- Limite les essais : 10 par identifiant sur 15 minutes
+SELECT 'redirect' AS component, 'signin.sql?activation' AS link
+WHERE (SELECT count(*) FROM tentatives WHERE cle = 'activation:' || lower(:username) AND created_at > datetime('now', '-15 minutes')) >= 10;
+INSERT INTO tentatives (cle) SELECT 'activation:' || lower(:username) WHERE :username IS NOT NULL;
 
--- Supprime le code d'activation
-UPDATE user_info set activation = NULL WHERE username=$user_edit; 
+-- Refus par défaut : le code doit exister ET correspondre
+SELECT 'redirect' AS component, 'signin.sql?activation' AS link
+WHERE NOT EXISTS (SELECT 1 FROM user_info WHERE username = :username AND activation <> '' AND activation = :code);
 
--- Enregistrer la date de la connexion
-SET connect = (SELECT datetime(current_timestamp, 'localtime'))
+SELECT 'redirect' AS component, 'signin.sql?motdepasse' AS link
+WHERE length(coalesce(:password, '')) < 8 OR NOT glob('*[a-z]*', :password) OR NOT glob('*[A-Z]*', :password) OR NOT glob('*[0-9]*', :password) OR NOT glob('*[^A-Za-z0-9]*', :password);
+
 UPDATE user_info
-SET connexion=$connect
-WHERE username = $user_edit;
+SET password_hash = sqlpage.hash_password(:password), activation = NULL, connexion = datetime(current_timestamp, 'localtime')
+WHERE username = :username AND activation = :code;
 
--- Mise à jour du mot de passe
-UPDATE user_info SET  password_hash=sqlpage.hash_password(:password) WHERE username=$user_edit and :password is not null
- RETURNING
-   'redirect' AS component,
-   '/comptes/signin.sql' as link;
+DELETE FROM login_session WHERE username = :username;
+DELETE FROM tentatives WHERE cle = 'activation:' || lower(:username);
 
+SELECT 'redirect' AS component, '/comptes/signin.sql' AS link;
