@@ -1,34 +1,27 @@
---Menu
-SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')),0);    
+-- Mot de passe oublié : par identifiant (:username) ou par courriel (:mail)
+SET compte = (SELECT username FROM user_info
+              WHERE (username = :username OR (:mail <> '' AND lower(courriel) = lower(:mail)))
+                AND courriel <> '' AND lower(courriel) <> 'mairie-de-barjac48@wanadoo.fr'
+              LIMIT 1);
+SET courriel = (SELECT lower(courriel) FROM user_info WHERE username = $compte);
+SET jeton = sqlpage.random_string(32);
+SET code = (SELECT (abs(random()) % 900000) + 100000);
 
-SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
+DELETE FROM codes_verification WHERE created_at < datetime('now', '-1 day');
 
-SET courriel=(SELECT courriel FROM user_info WHERE username=:username)
+-- Même réponse que le compte existe ou non, pour ne révéler ni les comptes ni les adresses.
+-- Pas plus de 3 courriels par heure vers une même adresse.
+SELECT 'redirect' AS component, 'create_code.sql?jeton=' || $jeton AS link
+WHERE $compte IS NULL
+   OR (SELECT count(*) FROM codes_verification WHERE courriel = $courriel AND created_at > datetime('now', '-1 hour')) >= 3;
 
-set result = sqlpage.send_mail(json_object(
+INSERT INTO codes_verification (id, usage, username, courriel, code)
+VALUES ($jeton, 'mdp', $compte, $courriel, $code);
+
+SET result = sqlpage.send_mail(json_object(
     'to', $courriel,
     'subject', 'Mot de passe oublié pour BARJACar',
-    'body', 'Bonjour '||:username||' : Votre code de validation est : '||:code
-))
+    'body', 'Bonjour ' || $compte || ' : votre code de validation est : ' || $code || '. Il est valable 30 minutes. Si vous n''avez rien demandé, ignorez ce message.'
+));
 
-select 'alert' as component,
-    case when json_extract($result, '$.status') = 'accepted' then 'Opération validée' else 'Attention' end as title,
-    case when json_extract($result, '$.status') = 'accepted' then 'success' else 'danger' end as color,
-    case when json_extract($result, '$.status') = 'accepted' then 'Un code de validation a été envoyé à cette adresse : '||$courriel else 'Cet identifiant n''a pas été trouvé dans notre base.' end as description;
-
-select 'Retour' as title, '/comptes/mdp/create.sql'  as link WHERE json_extract($result, '$.status') <> 'accepted';
-
-
-SELECT 'form' AS component,
-    'Validation de mon compte utilisateur' AS title,
-'create_verification.sql' AS action,
-    'Vérification' AS validate,
-    'green'           as validate_color
-    WHERE $courriel<>'mairie-de-barjac48@wanadoo.fr';
-
--- Formulaire
-SELECT 'hidden' as type, 'username' AS name, :username as value WHERE $courriel<>'';
-SELECT 'Code de validation :' AS label, 'validation' AS name, 'password' AS type, 'saisir le code reçu par courriel' as placeholder WHERE $courriel<>'';
-select 'hidden' as type, 'code' as name, :code as value WHERE $courriel<>'';
-
-
+SELECT 'redirect' AS component, 'create_code.sql?jeton=' || $jeton AS link;

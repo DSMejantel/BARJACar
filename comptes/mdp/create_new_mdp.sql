@@ -6,9 +6,7 @@ SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
 SELECT 'alert' as component,
     'Mot de passe changé !' as title,
-    'Pour information,  le mot pour '|| $username ||' a bien été changé.' as description_md,
-    'succes' as icon,
+    'Votre mot de passe a bien été changé. Tous vos appareils ont été déconnectés.' as description,
+    'check' as icon,
     'green' as color;
-    
-
-
+select '/comptes/signin.sql' as link, 'Page de connexion' as title, 'teal' as color;
