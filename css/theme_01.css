@@ -31,16 +31,31 @@
     color: #000000 !important;
 }
 
-/* Liens en vert (teal) plutôt qu'en bleu dans les cartes 'columns' et les modales (hors boutons) */
+/* Liens en vert franc plutôt qu'en bleu dans les cartes 'columns' et les modales (hors boutons) */
 .row-cards .card-body .list-unstyled a,
 .modal a:not(.btn):not(.btn-close) {
-    color: #0ca678 !important;
+    color: #2f9e44 !important;
+    font-weight: 600;
 }
 .row-cards .card-body .list-unstyled a:hover,
 .row-cards .card-body .list-unstyled a:focus,
 .modal a:not(.btn):not(.btn-close):hover,
 .modal a:not(.btn):not(.btn-close):focus {
-    color: #0b8a63 !important;
+    color: #26833a !important;
+    text-decoration: underline;
+}
+
+/* Recherche carte : champ pleine largeur, soumission automatique à la sélection
+   d'une adresse (adresse.js) -> le bouton d'envoi est inutile et masqué. */
+.carte-recherche .mb-3,
+.carte-recherche .form-group,
+.carte-recherche .input-icon {
+    width: 100%;
+    margin-bottom: .5rem !important;
+}
+.carte-recherche button[type="submit"],
+.carte-recherche .btn[type="submit"] {
+    display: none !important;
 }
 
 /* Redéfinit la taille d'affichage de la valeur dans 'columns' */
@@ -90,19 +105,23 @@ main ul.nav a.nav-link.text-teal * {
 /* --- OPTIMISATION DES ONGLETS SUR ÉCRAN DE TÉLÉPHONE (< 768px) --- */
 @media (max-width: 767.98px) {
 
+    /* La grille 2 lignes ne vise QUE le menu principal (≥ 5 onglets).
+       :has(> *:nth-child(5)) exclut le toggle « Je suis CONDUCTEUR / PASSAGER »
+       (2 onglets), qui garde ainsi sa largeur et n'est plus coupé en plein mot. */
+
     /* 1. Onglets forcés sur 2 lignes : grille de 4 colonnes (4 + 3) */
-    main ul.nav {
+    main ul.nav:has(> *:nth-child(5)) {
         display: grid !important;
         grid-template-columns: repeat(4, 1fr) !important;
         gap: 4px !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
-    main ul.nav > li,
-    main ul.nav > .nav-item { width: 100% !important; min-width: 0 !important; }
+    main ul.nav:has(> *:nth-child(5)) > li,
+    main ul.nav:has(> *:nth-child(5)) > .nav-item { width: 100% !important; min-width: 0 !important; }
 
     /* 2. Onglet : icône au-dessus du texte pour tenir dans une colonne étroite */
-    main ul.nav a.nav-link {
+    main ul.nav:has(> *:nth-child(5)) a.nav-link {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
@@ -121,8 +140,49 @@ main ul.nav a.nav-link.text-teal * {
     }
 
     /* 3. L'icône n'a plus besoin de marge à droite (elle est au-dessus du texte) */
-    main ul.nav a.nav-link .me-1,
-    main ul.nav a.nav-link span { margin-right: 0 !important; }
+    main ul.nav:has(> *:nth-child(5)) a.nav-link .me-1,
+    main ul.nav:has(> *:nth-child(5)) a.nav-link span { margin-right: 0 !important; }
+
+}
+
+/* --- TOGGLE « Je suis CONDUCTEUR / PASSAGER » (barre de 2 onglets) ---
+   2 boutons côte à côte, coins peu arrondis, fonds de teinte proche :
+   vert foncé quand sélectionné, vert clair sinon. S'applique à toutes
+   les largeurs. Cible toute barre d'onglets de moins de 5 items. */
+main ul.nav:not(:has(> *:nth-child(5))) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+main ul.nav:not(:has(> *:nth-child(5))) > li,
+main ul.nav:not(:has(> *:nth-child(5))) > .nav-item {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+main ul.nav:not(:has(> *:nth-child(5))) a.nav-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    text-align: center !important;
+    padding: 0.55rem 0.4rem !important;
+    border-radius: 6px !important;          /* moins d'arrondi que la pilule */
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    overflow-wrap: normal !important;        /* mot jamais coupé en plein milieu */
+    word-break: keep-all !important;
+    background: #e3f3ec !important;          /* non sélectionné : vert clair */
+    color: #0b7a59 !important;
+    border: 1px solid #c3e5d7 !important;
+}
+main ul.nav:not(:has(> *:nth-child(5))) a.nav-link.active,
+main ul.nav:not(:has(> *:nth-child(5))) li.active > a.nav-link,
+main ul.nav:not(:has(> *:nth-child(5))) .nav-item.active > a.nav-link {
+    background: #087f5b !important;          /* sélectionné : vert foncé */
+    color: #ffffff !important;
+    border-color: #087f5b !important;
 }
 
 /* --- TITRE / LIEN DANS LE COMPOSANT MAP --- */
