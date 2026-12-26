@@ -6,6 +6,7 @@
   var MAP = {
     user_search_D: { lon: 'dep_Lon', lat: 'dep_Lat' },
     user_search_A: { lon: 'arr_Lon', lat: 'arr_Lat' },
+    user_search_C: { lon: 'c_lon', lat: 'c_lat', submit: true },   // carte : recherche de destinations dans un rayon (soumission auto à la sélection)
     besoin:        { lon: 'besoin_Lon', lat: 'besoin_Lat' },
     depart:        {},   // préférences : aide à la frappe, pas de coordonnées à stocker
     arrivee:       {}
@@ -41,6 +42,11 @@
       if (lonEl) lonEl.value = f.geometry.coordinates[0];
       if (latEl) latEl.value = f.geometry.coordinates[1];
       close();
+      // Soumission automatique : la recherche se lance dès qu'une adresse est choisie
+      if (conf.submit && lonEl && latEl && lonEl.value && latEl.value) {
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
+      }
     }
 
     function render() {
