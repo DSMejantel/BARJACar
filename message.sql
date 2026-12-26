@@ -49,10 +49,6 @@ INSERT INTO notifications (user_id, title, message, lien)
 SELECT $destinataire, 'Message de ' || $moi || ' (covoiturage)', $corps, '/message.sql?resa=' || $rid
 WHERE sqlpage.request_method() = 'POST' AND $corps IS NOT NULL;
 
--- Envoi immédiat du push ; sans effet si le service est indisponible
-SET push_trigger = (SELECT sqlpage.fetch('http://127.0.0.1:8088/flush')
-  WHERE sqlpage.request_method() = 'POST' AND $corps IS NOT NULL);
-
 SELECT 'redirect' AS component,
        '/index.sql?tab=3&stab=' || CASE WHEN $moi = $conducteur THEN '1' ELSE '2' END || '&msg=1' AS link
 WHERE sqlpage.request_method() = 'POST' AND $corps IS NOT NULL;

@@ -36,7 +36,4 @@ SELECT username, 'Modification du statut de votre réservation',
     || $arrivee || ' le **' || $jour || '**. ' || $message
 FROM user_info WHERE username = $passager;
 
--- Envoi immédiat du push (service local send-pushes-server) ; sans effet s'il est indisponible, le filet de sécurité prend le relais
-SET push_trigger = sqlpage.fetch('http://127.0.0.1:8088/flush');
-
 SELECT 'redirect' AS component, 'index.sql?tab=3' AS link;

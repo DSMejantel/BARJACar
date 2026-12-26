@@ -23,7 +23,4 @@ SELECT user_id, 'Réservation annulée sur BARJACar',
     'Le passager ' || $utilisateur || ' a annulé la réservation pour ' || arrivee || ' le ' || strftime('%d/%m/%Y', jour) || '.'
 FROM trajets WHERE id = $trajet AND user_id IS NOT NULL;
 
--- Envoi immédiat du push (service local send-pushes-server) ; sans effet s'il est indisponible, le filet de sécurité prend le relais
-SET push_trigger = sqlpage.fetch('http://127.0.0.1:8088/flush');
-
 SELECT 'redirect' AS component, '/index.sql?tab=3&stab=2' AS link;

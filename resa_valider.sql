@@ -29,6 +29,21 @@ WHERE (SELECT coalesce(max(id), 0) FROM resa WHERE user_id = $utilisateur AND tr
 
 UPDATE trajets SET reserves = (SELECT coalesce(sum(places), 0) FROM resa WHERE trajet_id = trajets.id) WHERE id = :id;
 
+-- Distance routière de l'aire de montée jusqu'à la destination (API itinéraire IGN /
+-- Géoplateforme, service public). Calculée une seule fois ici et stockée sur la réservation ;
+-- le bilan la réutilise. Si l'API est indisponible, dist_route_km reste NULL et le bilan
+-- retombe sur le calcul à vol d'oiseau puis sur la distance complète du trajet.
+SET resa_id = (SELECT max(id) FROM resa WHERE user_id = $utilisateur AND trajet_id = :id);
+SET route_p = sqlpage.fetch(
+    'https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=fastest&distanceUnit=kilometer&getSteps=false&getBbox=false&geometryFormat=geojson&start='
+    || (SELECT covoit_Lon FROM aires WHERE id = CAST(:aire AS INTEGER)) || ','
+    || (SELECT covoit_Lat FROM aires WHERE id = CAST(:aire AS INTEGER)) || '&end='
+    || (SELECT arr_Lon FROM trajets WHERE id = :id) || ','
+    || (SELECT arr_Lat FROM trajets WHERE id = :id));
+UPDATE resa SET dist_route_km = ROUND(CAST(json_extract($route_p, '$.distance') AS FLOAT), 1)
+WHERE id = CAST($resa_id AS INTEGER)
+  AND CAST(json_extract($route_p, '$.distance') AS FLOAT) > 0;
+
 SET result = sqlpage.send_mail(json_object(
     'to', (SELECT courriel FROM user_info JOIN trajets ON user_info.username = trajets.user_id WHERE trajets.id = :id),
     'subject', 'Réservation à confirmer sur BARJACar',
@@ -39,8 +54,5 @@ INSERT INTO notifications (user_id, title, message)
 SELECT user_id, 'Réservation à confirmer sur BARJACar',
     $utilisateur || ' souhaite profiter de l''offre de covoiturage pour ' || arrivee || ' le ' || strftime('%d/%m/%Y', jour) || coalesce('.' || CHAR(10) || 'Précisions : ' || NULLIF(substr(:infos, 1, 500), ''), '.')
 FROM trajets WHERE id = :id;
-
--- Envoi immédiat du push (service local send-pushes-server) ; sans effet s'il est indisponible, le filet de sécurité prend le relais
-SET push_trigger = sqlpage.fetch('http://127.0.0.1:8088/flush');
 
 SELECT 'redirect' AS component, 'index.sql?tab=2&booking=1' AS link;

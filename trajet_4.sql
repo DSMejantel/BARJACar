@@ -48,6 +48,10 @@ SELECT 'alert' as component,
     'car' as icon,
     'green' as color;
 
+-- Bouton de retour vers « Mes trajets » (onglet conducteur), au-dessus de la carte
+SELECT 'button' AS component, 'sm' AS size, 'pill' AS shape;
+SELECT 'Mes trajets' AS title, '/index.sql?tab=3&stab=1' AS link, 'arrow-back-up' AS icon, 'teal' AS outline;
+
 -- Aperçu du trajet créé
 SELECT 'dynamic' AS component, sqlpage.run_sql('_carte_trajet.sql', json_object('id', $id)) AS properties
 WHERE $id IS NOT NULL AND EXISTS (SELECT 1 FROM trajets WHERE id = $id);

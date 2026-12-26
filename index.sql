@@ -20,35 +20,64 @@ SELECT 'alert' as component,
     'red' as color
 WHERE $code_incorrect IS NOT NULL;
 
--- 1) Distance (repli Haversine) et CO2 des trajets passés, avant comptabilisation
+-- 1) Distance (repli Haversine) des trajets passés
 UPDATE trajets SET distance_km = ROUND((6371 * ACOS(
         COS(dep_Lat * 0.0174532925) * COS(arr_Lat * 0.0174532925) *
         COS((arr_Lon * 0.0174532925) - (dep_Lon * 0.0174532925)) +
         SIN(dep_Lat * 0.0174532925) * SIN(arr_Lat * 0.0174532925)) * 1.25), 1)
 WHERE distance_km IS NULL AND date(jour) <= date('now') AND dep_Lat IS NOT NULL AND arr_Lat IS NOT NULL;
 
-UPDATE trajets SET co2_kg = ROUND(distance_km
-        * (SELECT COALESCE(SUM(r.places), 0) FROM resa r WHERE r.trajet_id = trajets.id AND r.validation = 1)
-        * 0.104, 1)
-WHERE co2_kg IS NULL AND distance_km IS NOT NULL AND date(jour) <= date('now');
+-- 2) Bilan mensuel. On ne compte QUE la portion partagée du trajet : de l'aire de montée
+--    jusqu'à la destination (vue resa_portion). Comptabilisation PAR RÉSERVATION VALIDÉE.
+--
+--    ENREGISTREMENT DIFFÉRÉ : on attend un délai de grâce après la date du trajet avant de
+--    comptabiliser. Pendant ce délai, une annulation (qui supprime la réservation) empêche
+--    tout simplement le trajet d'être compté — rien ne reste enregistré. Pour changer le
+--    délai, modifier uniquement la ligne ci-dessous ('-2 days').
+SET seuil_compta = (SELECT date('now', '-1 days'));
 
--- 2) Bilan mensuel : comptabilisé une seule fois, puis conservé avec le compte
-INSERT INTO bilan_mensuel (user_id, mois, km_conducteur, co2_kg)
-SELECT t.user_id, strftime('%Y-%m', t.jour), COALESCE(SUM(t.distance_km), 0), COALESCE(SUM(t.co2_kg), 0)
-FROM trajets t
-WHERE t.comptabilise = 0 AND t.user_id IS NOT NULL AND date(t.jour) <= date('now') AND t.distance_km IS NOT NULL
-  AND EXISTS (SELECT 1 FROM resa r WHERE r.trajet_id = t.id AND r.validation = 1)
-GROUP BY t.user_id, strftime('%Y-%m', t.jour)
-ON CONFLICT(user_id, mois) DO UPDATE SET km_conducteur = km_conducteur + excluded.km_conducteur, co2_kg = co2_kg + excluded.co2_kg;
-
+-- 2a) Passager : sa propre portion aire de montée -> destination (une fois par réservation).
 INSERT INTO bilan_mensuel (user_id, mois, km_passager)
-SELECT r.user_id, strftime('%Y-%m', t.jour), COALESCE(SUM(t.distance_km), 0)
-FROM resa r JOIN trajets t ON t.id = r.trajet_id
-WHERE t.comptabilise = 0 AND r.user_id IS NOT NULL AND r.validation = 1 AND date(t.jour) <= date('now') AND t.distance_km IS NOT NULL
-GROUP BY r.user_id, strftime('%Y-%m', t.jour)
+SELECT passager, strftime('%Y-%m', jour), COALESCE(SUM(portion), 0)
+FROM resa_portion
+WHERE validation = 1 AND comptabilise = 0 AND passager IS NOT NULL
+  AND date(jour) <= $seuil_compta AND distance_km IS NOT NULL
+GROUP BY passager, strftime('%Y-%m', jour)
 ON CONFLICT(user_id, mois) DO UPDATE SET km_passager = km_passager + excluded.km_passager;
 
-UPDATE trajets SET comptabilise = 1 WHERE comptabilise = 0 AND date(jour) <= date('now') AND distance_km IS NOT NULL;
+-- 2b) CO2 épargné, attribué au conducteur : portion × places × 0.104 (arrondi par réservation
+--     pour rester réversible), une fois par réservation.
+INSERT INTO bilan_mensuel (user_id, mois, co2_kg)
+SELECT conducteur, strftime('%Y-%m', jour), COALESCE(SUM(ROUND(portion * places * 0.104, 1)), 0)
+FROM resa_portion
+WHERE validation = 1 AND comptabilise = 0 AND conducteur IS NOT NULL
+  AND date(jour) <= $seuil_compta AND distance_km IS NOT NULL
+GROUP BY conducteur, strftime('%Y-%m', jour)
+ON CONFLICT(user_id, mois) DO UPDATE SET co2_kg = co2_kg + excluded.co2_kg;
+
+-- 2c) Marquer les réservations traitées (km passager + CO2 ci-dessus).
+UPDATE resa SET comptabilise = 1
+WHERE validation = 1 AND COALESCE(comptabilise, 0) = 0
+  AND trajet_id IN (SELECT id FROM trajets WHERE date(jour) <= $seuil_compta AND distance_km IS NOT NULL);
+
+-- 2d) Conducteur : la PLUS GRANDE portion partagée (aire -> destination) parmi ses passagers
+--     validés, cumulée par incréments. On ajoute (max actuel - déjà crédité) puis on
+--     mémorise le nouveau maximum, de sorte qu'une validation tardive d'un passager monté
+--     plus tôt rallonge correctement le km conducteur sans jamais le compter deux fois.
+INSERT INTO bilan_mensuel (user_id, mois, km_conducteur)
+SELECT t.user_id, strftime('%Y-%m', t.jour),
+       SUM((SELECT MAX(portion) FROM resa_portion p WHERE p.trajet_id = t.id AND p.validation = 1)
+           - t.dist_conducteur_compte)
+FROM trajets t
+WHERE t.user_id IS NOT NULL AND date(t.jour) <= $seuil_compta AND t.distance_km IS NOT NULL
+  AND (SELECT MAX(portion) FROM resa_portion p WHERE p.trajet_id = t.id AND p.validation = 1) > t.dist_conducteur_compte
+GROUP BY t.user_id, strftime('%Y-%m', t.jour)
+ON CONFLICT(user_id, mois) DO UPDATE SET km_conducteur = km_conducteur + excluded.km_conducteur;
+
+UPDATE trajets SET dist_conducteur_compte =
+       (SELECT MAX(portion) FROM resa_portion p WHERE p.trajet_id = trajets.id AND p.validation = 1)
+WHERE date(jour) <= $seuil_compta AND distance_km IS NOT NULL
+  AND (SELECT MAX(portion) FROM resa_portion p WHERE p.trajet_id = trajets.id AND p.validation = 1) > dist_conducteur_compte;
 
 -- 3) Effacement des données personnelles des trajets de plus de 30 jours (statistiques déjà dans le bilan)
 DELETE FROM resa WHERE trajet_id IN (SELECT id FROM trajets WHERE date(jour) <= date('now', '-30 days'));
@@ -191,4 +220,4 @@ sqlpage.run_sql(
         WHEN '7' THEN 'index_onglet_7.sql'
         ELSE 'index_onglet_1.sql'
     END,
-    json_object('group_id', $group_id, 'tab', $tab, 'stab', $stab, 'month', $month, 'validation', $validation, 'recherche', $recherche, 'notif_id', $notif_id)) AS properties;
+    json_object('group_id', $group_id, 'tab', $tab, 'stab', $stab, 'month', $month, 'validation', $validation, 'recherche', $recherche, 'notif_id', $notif_id, 'c_lat', $c_lat, 'c_lon', $c_lon, 'user_search_C', $user_search_C, 'msg', $msg)) AS properties;

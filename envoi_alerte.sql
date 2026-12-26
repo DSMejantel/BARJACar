@@ -23,7 +23,6 @@ SELECT
   FROM besoins WHERE :arr_Lon>(besoin_Lon-0.03) AND :arr_Lon<(besoin_Lon+0.03) AND :arr_Lat>(besoin_Lat-0.03) AND :arr_Lat<(besoin_Lat+0.03) AND besoins.jour=:dep_date AND pheure <= bheure 
   AND besoins.user_id != (SELECT user_info.username FROM login_session JOIN user_info ON user_info.username = login_session.username WHERE id = sqlpage.cookie('session'));
 
-
 --Mailing des besoins
 SELECT sqlpage.send_mail(json_object(
     'to', courriel,
@@ -38,5 +37,3 @@ user_id as user_id,
 ' Un conducteur propose un trajet vers une de vos destinations demandées :  '|| arrivee || ', le ' || strftime('%d/%m/%Y',pjour) || ' pour une arrivée vers ' || pheure||'.' as message
 FROM alerte WHERE courriel IS NOT NULL AND courriel != '';
 
--- Envoi immédiat du push (service local send-pushes-server) ; sans effet s'il est indisponible, le filet de sécurité prend le relais
-SET push_trigger = sqlpage.fetch('http://127.0.0.1:8088/flush');

@@ -9,8 +9,9 @@ SET STAB_INTRO = coalesce($STAB_INTRO, 2);
 SET stab = coalesce($stab, coalesce($STAB_INTRO, 1));
 
 SELECT 'tab' AS component, TRUE AS center;
-SELECT 'Je suis CONDUCTEUR' AS title, 'index.sql?tab=3&stab=1' AS link, CASE WHEN $stab=1 THEN TRUE ELSE FALSE END AS active, CASE WHEN $stab=1 THEN 'orange' ELSE 'secondary' END AS color;
-SELECT 'Je suis PASSAGER' AS title, 'index.sql?tab=3&stab=2' AS link, CASE WHEN $stab=2 THEN TRUE ELSE FALSE END AS active, CASE WHEN $stab=2 THEN 'orange' ELSE 'secondary' END AS color;
+-- Couleurs gérées par le CSS (.theme_01) : foncé si sélectionné, clair sinon.
+SELECT 'Je suis CONDUCTEUR' AS title, 'index.sql?tab=3&stab=1' AS link, CASE WHEN $stab=1 THEN TRUE ELSE FALSE END AS active;
+SELECT 'Je suis PASSAGER' AS title, 'index.sql?tab=3&stab=2' AS link, CASE WHEN $stab=2 THEN TRUE ELSE FALSE END AS active;
 
 -- Confirmation après l'envoi d'un message
 SELECT 'toast' AS component, 'Message envoyé' AS title,

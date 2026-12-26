@@ -80,11 +80,19 @@ SELECT 'alert' as component,
    
 SELECT 'alert' as component,
     'Comment suis-je notifié pour les réservations sur BARJACar ?' as title,
-    'Par mail : notre serveur envoie instantanément les informations concernant les trajets qui peuvent t''intéresser mais aussi les réservations d''un passager ou la validation par le conducteur.' 
+    'Par mail et, si tu les as activées sur ton téléphone, par notification : notre serveur envoie instantanément les informations concernant les trajets qui peuvent t''intéresser, mais aussi les réservations d''un passager ou la validation par le conducteur.'
     as description_md,
     TRUE as dismissible,
-    'mail' as icon,
+    'device-mobile-message' as icon,
     'orange' as color;  
+    
+SELECT 'alert' as component,
+    'Comment faire pour communiquer avec mon passager ou mon conducteur ?' as title,
+    'Depuis l''onglet "Mes trajets", dans la parte en bas de la fiche du tajet, je peux avoir accès à un envoi de message. Il reçoit le message tout de suite par notification et courriel.'
+    as description_md,
+    TRUE as dismissible,
+    'messages' as icon,
+    'teal' as color;  
 
 SELECT 'alert' as component,
     'Est-ce que je peux utiliser l''application BARJACar même si je n''ai pas de voiture ?' as title,
@@ -92,13 +100,13 @@ SELECT 'alert' as component,
     as description_md,
     TRUE as dismissible,
     'car-off' as icon,
-    'teal' as color;
+    'orange' as color;
 
 SELECT 'alert' as component,
     'Est-ce que je peux aider à améliorer BARJACar ?' as title,
-    'Oui, bien sûr. Tu peux contribuer en proposant des nouveaux points de rencontre pour covoiturer. Depuis ton espace personnel, sous l''onglet "Mes suggestions", tu peux proposer des améliorations pour BARJACar.' 
+    'Oui, bien sûr. Tu peux contribuer en proposant des nouveaux points de rencontre pour covoiturer. Depuis ton espace personnel, sous l''onglet "Ma boîte à idées", tu peux proposer des améliorations pour BARJACar.'
     as description_md,
     TRUE as dismissible,
     'heart-handshake' as icon,
-    'orange' as color;   
+    'teal' as color;   
     
