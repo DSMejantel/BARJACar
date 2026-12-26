@@ -13,7 +13,7 @@ SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 SET tab=coalesce($tab,'Mon profil');
 select 'tab' as component;
 select  'Mon profil' as title, 'user-circle' as icon, CASE WHEN $tab='Mon profil' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mon profil' THEN 'teal' ELSE 'secondary' END as color;
-select  'Mes préférences' as title, 'map-search' as icon, CASE WHEN $tab='Mes préférences' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes préférences' THEN 'teal' ELSE 'secondary' END as color;
+select  'Mes préférences' as title, 'map-star' as icon, CASE WHEN $tab='Mes préférences' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes préférences' THEN 'teal' ELSE 'secondary' END as color;
 select  'Mes besoins' as title, 'map-search' as icon, CASE WHEN $tab='Mes besoins' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes besoins' THEN 'teal' ELSE 'secondary' END as color;
 select  'Ma boîte à idées' as title, 'bulb' as icon, CASE WHEN $tab='Ma boîte à idées' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Ma boîte à idées' THEN 'teal' ELSE 'secondary' END as color;
 select  'Mes kilomètres' as title, 'route' as icon, CASE WHEN $tab='Mes kilomètres' THEN 1 ELSE 0 END as active, CASE WHEN $tab='Mes kilomètres' THEN 'teal' ELSE 'secondary' END as color;
@@ -24,7 +24,7 @@ select  'Mes kilomètres' as title, 'route' as icon, CASE WHEN $tab='Mes kilomè
 SET user_edit = (SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'));
 -- Contenu : Mes kilomètres en covoiturage
 SELECT 'text' AS component, '### Vos kilomètres en covoiturage' AS contents_md WHERE $tab='Mes kilomètres';
-SELECT 'text' AS component, 'Ces totaux sont conservés avec votre compte, même après l''effacement de vos trajets. Un trajet est comptabilisé dès que sa date est passée.' AS contents_md WHERE $tab='Mes kilomètres';
+SELECT 'text' AS component, 'Ces totaux sont conservés avec votre compte, même après l''effacement de vos trajets. Seule la portion réellement partagée est comptée, de l''aire de montée jusqu''à la destination ; elle est comptabilisée une fois la réservation validée et la date du trajet passée.' AS contents_md WHERE $tab='Mes kilomètres';
 SELECT 'datagrid' AS component WHERE $tab='Mes kilomètres';
 SELECT 'Total comme conducteur' AS title, ROUND((SELECT COALESCE(SUM(km_conducteur), 0) FROM bilan_mensuel WHERE user_id = $user_edit), 1) || ' km' AS description, 'steering-wheel' AS icon, 'teal' AS color WHERE $tab='Mes kilomètres';
 SELECT 'Total comme passager' AS title, ROUND((SELECT COALESCE(SUM(km_passager), 0) FROM bilan_mensuel WHERE user_id = $user_edit), 1) || ' km' AS description, 'user' AS icon, 'teal' AS color WHERE $tab='Mes kilomètres';
