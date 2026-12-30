@@ -5,11 +5,15 @@ SET group_id = (SELECT user_info.groupe FROM login_session join user_info on use
 
 SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
-        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
+        WHERE coalesce(CAST($group_id AS INTEGER), 0) < 3;
 
-    -- Mettre à jour l'aire dans la base
- UPDATE aires SET covoit=:covoit, covoit_Lat=:Lat, covoit_Lon=:Lon WHERE id=$id 
- RETURNING
+-- Mettre à jour l'aire (nom + position) ; valider la demande si demandé (valider=1)
+UPDATE aires
+SET covoit = :covoit,
+    covoit_Lat = :Lat,
+    covoit_Lon = :Lon,
+    valide = CASE WHEN coalesce($valider, '') = '1' THEN 1 ELSE coalesce(valide, 1) END
+WHERE id = $id
+RETURNING
    'redirect' AS component,
-   '/aires.sql' as link;
-
+   '/aires.sql?tab=' || CASE WHEN coalesce(valide, 1) = 1 THEN 'Aires' ELSE 'Demandes' END as link;

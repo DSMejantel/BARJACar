@@ -11,6 +11,12 @@ SET group_id = coalesce((SELECT user_info.groupe FROM login_session join user_in
 
 SELECT 'dynamic' AS component, sqlpage.run_sql('shell.sql') AS properties;
 
+-- Bandeau si l'aire est une demande en attente de validation
+SELECT 'alert' AS component, 'clock' AS icon, 'orange' AS color, 'Demande en attente' AS title,
+    'Point proposé par ' || coalesce((SELECT demandeur FROM aires WHERE id = CAST($id AS INTEGER)), '?')
+    || '. Vous pouvez le renommer, le déplacer, puis le valider.' AS description
+WHERE coalesce((SELECT valide FROM aires WHERE id = CAST($id AS INTEGER)), 1) = 0;
+
 --- Carte de saisie : cliquer pour repositionner le point
 SELECT 'html' AS component,
     '<div class="form-label">Repositionner l''aire sur la carte</div>'
@@ -32,12 +38,20 @@ SELECT
 
 select 
     'button' as component;
-select 
+select
     '/aires/aire_update.sql?id='||$id as link,
     'edit'         as form,
     'teal'      as color,
     'Modifier'         as title;
-select 
+-- Pour une demande en attente : enregistre le nom/position ET valide
+select
+    '/aires/aire_update.sql?id='||$id||'&valider=1' as link,
+    'edit'         as form,
+    'green'      as color,
+    'check'      as icon,
+    'Valider la demande'         as title
+WHERE coalesce((SELECT valide FROM aires WHERE id = CAST($id AS INTEGER)), 1) = 0;
+select
     '/aires.sql' as link,
     'edit'            as form,
     'secondary'          as outline,
