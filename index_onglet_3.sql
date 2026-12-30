@@ -42,13 +42,13 @@ SELECT
     'bulb' AS icon,
     'orange' AS color
 FROM login_session join trajets on login_session.username=trajets.user_id left join resa on trajets.id=resa.trajet_id
-WHERE $stab=1 and login_session.id = sqlpage.cookie('session') and datetime(date(jour))>datetime(date('now')) GROUP BY trajets.user_id HAVING count(resa.trajet_id)>0;
+WHERE $stab=1 and login_session.id = sqlpage.cookie('session') and datetime(date(jour))>datetime(date('now')) GROUP BY trajets.user_id HAVING SUM(CASE WHEN resa.id IS NOT NULL AND coalesce(resa.validation, 0) <> 1 THEN 1 ELSE 0 END) > 0;
 
 SELECT 
     'columns' AS component WHERE $stab=1;
 SELECT 
-    arrivee AS title,
-    (SELECT journee FROM semainier WHERE position= strftime('%w',jour))||CHAR(10)||CHAR(10)||strftime('%d',jour)||' '||(SELECT mois FROM calendrier WHERE position= strftime('%m',jour)) AS value,
+    (SELECT journee FROM semainier WHERE position= strftime('%w',jour))||' '||strftime('%d',jour)||' '||(SELECT mois FROM calendrier WHERE position= strftime('%m',jour)) AS title,
+    arrivee AS value,
     strftime('%Hh%M',heure) AS small_text,
     CASE WHEN reserves=1 THEN 'user' WHEN reserves=2 THEN 'users' WHEN reserves=3 THEN 'users-group' ELSE '' END AS icon,
     'teal' AS icon_color,
@@ -76,8 +76,8 @@ SELECT
 SELECT 
     'columns' AS component WHERE $stab=2;
 SELECT 
-    arrivee AS title,
-    strftime('%d/%m',jour) AS value,
+    (SELECT journee FROM semainier WHERE position= strftime('%w',jour))||' '||strftime('%d',jour)||' '||(SELECT mois FROM calendrier WHERE position= strftime('%m',jour)) AS title,
+    arrivee AS value,
     strftime('%Hh%M',heure) AS small_text,
     'bus-stop' AS icon,
     'teal' AS icon_color,

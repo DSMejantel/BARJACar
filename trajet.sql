@@ -27,28 +27,16 @@ select
     'steps'  as component,
     TRUE     as counter,
     'teal' as color;
-select 
-    'Trajet' as title,
-    'directions'             as icon,
-    'Départ et arrivée' as description,
-    TRUE                     as active;
-select 
-    'Aller' as title,
-    'paramètres du ou des trajets' as description,
-    'clock'            as icon;
-select 
-    'Retour' as title,
-    'paramètres du ou des retours' as description,
-    'history'            as icon;
-select 
-    'Validation' as title,
-    'Enregistrement' as description,
-    'check'              as icon;
+select 'Trajet' as title, 'directions' as icon, 'Départ et arrivée' as description, TRUE as active;
+select 'Aperçu' as title, 'map-search' as icon, 'Vérification du tracé' as description;
+select 'Aller' as title, 'clock' as icon, 'paramètres du ou des trajets' as description;
+select 'Retour' as title, 'history' as icon, 'paramètres du ou des retours' as description;
+select 'Validation' as title, 'check' as icon, 'Enregistrement' as description;
 
 -- Nouveau trajet     
 SELECT 
     'form' as component,
-    'trajet_2.sql' as action,
+    'trajet_apercu.sql' as action,
     'trajet' as id,
     ''  as validate;
 /*
@@ -62,14 +50,15 @@ SELECT 'aire[]' AS name, 'Aires sur le trajet' AS label, TRUE as required, 'Je s
                 FROM json_each(COALESCE(NULLIF(:aire, ''), '[]'))))) as options FROM (select * FROM aires ORDER BY covoit ASC);
 SELECT 'infos' as name, 'Précisions' as label, 12 as width;
 */
-select 'user_search_D' as name, 'Ville ou adresse de DÉPART' as label, 'home' as prefix_icon, 'Code postal, adresse, COMMUNE' as description, TRUE as required, coalesce((SELECT depart FROM pref_dep WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'))),'') as value, 6 as width; 
-select 'user_search_A' as name, 'Ville ou adresse d''ARRIVÉE' as label, 'map-route' as prefix_icon, 'Code postal, adresse, COMMUNE' as description, TRUE as required, coalesce((SELECT arrivee FROM pref_arr  WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'))),'') as value, 6 as width; 
+-- Pré-remplissage : valeurs renvoyées par « Retour » depuis l'aperçu ($...), sinon préférences.
+select 'user_search_D' as name, 'Ville ou adresse de DÉPART' as label, 'home' as prefix_icon, 'Code postal, adresse, COMMUNE' as description, TRUE as required, coalesce(nullif($user_search_D, ''), (SELECT depart FROM pref_dep WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'))), '') as value, 6 as width;
+select 'user_search_A' as name, 'Ville ou adresse d''ARRIVÉE' as label, 'map-route' as prefix_icon, 'Code postal, adresse, COMMUNE' as description, TRUE as required, coalesce(nullif($user_search_A, ''), (SELECT arrivee FROM pref_arr  WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session'))), '') as value, 6 as width;
 
--- Coordonnées remplies par les suggestions d'adresse (vides si saisie libre : géocodage côté serveur ensuite)
-SELECT 'hidden' as type, 'dep_Lon' as name, '' as value;
-SELECT 'hidden' as type, 'dep_Lat' as name, '' as value;
-SELECT 'hidden' as type, 'arr_Lon' as name, '' as value;
-SELECT 'hidden' as type, 'arr_Lat' as name, '' as value;
+-- Coordonnées remplies par les suggestions d'adresse (ou renvoyées par l'aperçu)
+SELECT 'hidden' as type, 'dep_Lon' as name, coalesce($dep_Lon, '') as value;
+SELECT 'hidden' as type, 'dep_Lat' as name, coalesce($dep_Lat, '') as value;
+SELECT 'hidden' as type, 'arr_Lon' as name, coalesce($arr_Lon, '') as value;
+SELECT 'hidden' as type, 'arr_Lat' as name, coalesce($arr_Lat, '') as value;
 /*
 select 'select' as type, 'user_search_D' as name, 'Ville ou adresse de DÉPART' as label, 'Code postal, adresse, COMMUNE' as description, 'départ de ...' as empty_option, TRUE as dropdown, TRUE as create_new, TRUE as required, json_group_array(json_object("label" , depart, "value", depart)) as options FROM (select depart, user_id FROM pref_dep ORDER BY depart ASC) WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')); 
 select 'select' as type, 'user_search_A' as name, 'Ville ou adresse d''ARRIVÉE' as label, 'Code postal, adresse, COMMUNE' as description, 'arrivée à ...' as empty_option, TRUE as dropdown, TRUE as create_new, TRUE as required, json_group_array(json_object("label" , arrivee, "value", arrivee)) as options FROM (select arrivee, user_id FROM pref_arr ORDER BY arrivee ASC) WHERE user_id=(SELECT login_session.username FROM login_session join user_info on user_info.username=login_session.username WHERE id = sqlpage.cookie('session')); 
@@ -82,7 +71,7 @@ select
     'center' as justify;    
 select 
     'trajet' as form,
-    'trajet_2.sql' as link,
+    'trajet_apercu.sql' as link,
     'orange'    as outline,
     'world' as icon,
     'Proposer'  as title; 

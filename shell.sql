@@ -3,7 +3,7 @@ SELECT 'shell' as component,
     '/' as link,
     --'car' as icon,
     '/img/barjacar_192.png' as image,
-    CASE WHEN sqlpage.path() LIKE '/aires/form%' OR sqlpage.path() LIKE '/aires/aire_edit%'
+    CASE WHEN sqlpage.path() LIKE '/aires/form%' OR sqlpage.path() LIKE '/aires/aire_edit%' OR sqlpage.path() LIKE '/aires/demande%'
          THEN json_array('/css/theme_01.css', '/static/leaflet/leaflet.css')
          ELSE '/css/theme_01.css' END as css,
     TRUE as fixed_top_menu,
@@ -15,11 +15,11 @@ SELECT 'shell' as component,
     'Plateforme de covoiturage solidaire et local de la commune de Barjac (48) et de la vallée du LOT.' as description,
     '/manifest.json' as manifest,
     -- Sur les pages de saisie d'aire : on ajoute Leaflet (embarqué) + le script de sélection sur carte
-    CASE WHEN sqlpage.path() LIKE '/aires/form%' OR sqlpage.path() LIKE '/aires/aire_edit%'
-         THEN json_array('/js/app.js', '/js/pwa-notifications.js', '/js/password.js', '/js/adresse.js', '/static/leaflet/leaflet.js', '/js/aire_point.js')
-         ELSE json_array('/js/app.js', '/js/pwa-notifications.js', '/js/password.js', '/js/adresse.js') END AS javascript,
+    CASE WHEN sqlpage.path() LIKE '/aires/form%' OR sqlpage.path() LIKE '/aires/aire_edit%' OR sqlpage.path() LIKE '/aires/demande%'
+         THEN json_array('/js/app.js', '/js/pwa-notifications.js', '/js/password.js', '/js/adresse.js', '/js/geoloc.js', '/static/leaflet/leaflet.js', '/js/aire_point.js')
+         ELSE json_array('/js/app.js', '/js/pwa-notifications.js', '/js/password.js', '/js/adresse.js', '/js/geoloc.js') END AS javascript,
     -- L'éditeur charge du code depuis esm.sh (tiers) : seulement sur les pages qui ont une zone de texte
-    CASE WHEN sqlpage.path() LIKE '/suggestions/%' OR sqlpage.path() LIKE '/aires/demande%' THEN '/js/rich_text_editor.js' ELSE '[]' END as javascript_module,
+    CASE WHEN sqlpage.path() LIKE '/suggestions/%' THEN '/js/rich_text_editor.js' ELSE '[]' END as javascript_module,
     -- Menu dynamique selon le profil utilisateur
     CASE 
         WHEN $group_id = 4 THEN json_array(

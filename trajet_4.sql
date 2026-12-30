@@ -21,23 +21,11 @@ select
     'steps'  as component,
     TRUE     as counter,
     'teal' as color;
-select 
-    'Trajet' as title,
-    'directions'             as icon,
-    'Départ et arrivée' as description;
-select 
-    'Aller' as title,
-    'paramètres du ou des trajets' as description,
-    'clock'            as icon;
-select 
-    'Retour' as title,
-    'paramètres du ou des retours' as description,
-    'history'            as icon;
-select 
-    'Validation' as title,
-    'Enregistrement' as description,
-    'check'              as icon,
-    TRUE                     as active;
+select 'Trajet' as title, 'directions' as icon, 'Départ et arrivée' as description;
+select 'Aperçu' as title, 'map-search' as icon, 'Vérification du tracé' as description;
+select 'Aller' as title, 'clock' as icon, 'paramètres du ou des trajets' as description;
+select 'Retour' as title, 'history' as icon, 'paramètres du ou des retours' as description;
+select 'Validation' as title, 'check' as icon, 'Enregistrement' as description, TRUE as active;
 
 -- Message : validation proposition trajet
 SELECT 'alert' as component,
@@ -48,17 +36,10 @@ SELECT 'alert' as component,
     'car' as icon,
     'green' as color;
 
--- Bouton de retour vers « Mes trajets » (onglet conducteur), au-dessus de la carte
-SELECT 'button' AS component, 'sm' AS size, 'pill' AS shape;
-SELECT 'Mes trajets' AS title, '/index.sql?tab=3&stab=1' AS link, 'arrow-back-up' AS icon, 'teal' AS outline;
-
--- Aperçu du trajet créé
-SELECT 'dynamic' AS component, sqlpage.run_sql('_carte_trajet.sql', json_object('id', $id)) AS properties
-WHERE $id IS NOT NULL AND EXISTS (SELECT 1 FROM trajets WHERE id = $id);
-    
-select 
-    'index.sql'       as link,
-    'Retour' as title;
+-- Validation atteinte : on ne réaffiche pas l'aperçu ; juste un retour vers « Mes trajets »
+-- (onglet conducteur). Le tracé a déjà été vérifié à l'étape Aperçu.
+SELECT 'button' AS component, 'lg' AS size, 'pill' AS shape;
+SELECT 'Voir mes trajets' AS title, '/index.sql?tab=3&stab=1' AS link, 'arrow-back-up' AS icon, 'teal' AS color;
 
 
 

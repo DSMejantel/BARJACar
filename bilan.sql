@@ -19,7 +19,7 @@ SELECT 'Km proposés comme conducteur' AS title, ROUND((SELECT COALESCE(SUM(km_c
 
 -- Détail par mois (tous)
 SELECT 'text' AS component, '#### Détail par mois' AS contents_md;
-SELECT 'table' AS component;
+SELECT 'table' AS component, 'pas de données pour le moment' AS empty_description;
 SELECT substr(mois, 6, 2) || '/' || substr(mois, 1, 4) AS Mois,
        ROUND(SUM(km_conducteur), 1) || ' km' AS "Km conducteur",
        ROUND(SUM(km_passager), 1) || ' km' AS "Km passager",
@@ -28,7 +28,7 @@ FROM bilan_mensuel GROUP BY mois ORDER BY mois DESC;
 
 -- Suivi et traitement mensuel : réservé à la collectivité et à l'administration
 SELECT 'text' AS component, '#### Suivi et traitement mensuel' AS contents_md WHERE CAST($group_id AS INTEGER) >= 3;
-SELECT 'table' AS component, 'Traitement' AS markdown WHERE CAST($group_id AS INTEGER) >= 3;
+SELECT 'table' AS component, 'Traitement' AS markdown, 'pas de données pour le moment' AS empty_description WHERE CAST($group_id AS INTEGER) >= 3;
 SELECT substr(b.mois, 6, 2) || '/' || substr(b.mois, 1, 4) AS Mois,
        ROUND(SUM(b.km_conducteur) + SUM(b.km_passager), 1) || ' km' AS "Total km",
        ROUND(SUM(b.co2_kg), 1) || ' kg' AS "CO2",
@@ -41,7 +41,7 @@ GROUP BY b.mois ORDER BY b.mois DESC;
 
 -- Détail par utilisateur : réservé à la collectivité et à l'administration
 SELECT 'text' AS component, '#### Détail par utilisateur' AS contents_md WHERE CAST($group_id AS INTEGER) >= 3;
-SELECT 'table' AS component, TRUE AS sort, TRUE AS search WHERE CAST($group_id AS INTEGER) >= 3;
+SELECT 'table' AS component, TRUE AS sort, TRUE AS search, 'pas de données pour le moment' AS empty_description WHERE CAST($group_id AS INTEGER) >= 3;
 SELECT user_id AS Utilisateur,
        substr(mois, 6, 2) || '/' || substr(mois, 1, 4) AS Mois,
        ROUND(km_conducteur, 1) AS "Km conducteur",

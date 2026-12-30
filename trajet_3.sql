@@ -142,23 +142,11 @@ select
     'steps'  as component,
     TRUE     as counter,
     'teal' as color;
-select 
-    'Trajet' as title,
-    'directions'             as icon,
-    'Départ et arrivée' as description;
-select 
-    'Aller' as title,
-    'paramètres du ou des trajets' as description,
-    'clock'            as icon;
-select 
-    'Retour' as title,
-    'paramètres du ou des retours' as description,
-    'history'            as icon,
-    TRUE                     as active;
-select 
-    'Validation' as title,
-    'Enregistrement' as description,
-    'check'              as icon;
+select 'Trajet' as title, 'directions' as icon, 'Départ et arrivée' as description;
+select 'Aperçu' as title, 'map-search' as icon, 'Vérification du tracé' as description;
+select 'Aller' as title, 'clock' as icon, 'paramètres du ou des trajets' as description;
+select 'Retour' as title, 'history' as icon, 'paramètres du ou des retours' as description, TRUE as active;
+select 'Validation' as title, 'check' as icon, 'Enregistrement' as description;
 
 
 
@@ -179,25 +167,26 @@ SELECT 'hidden' as type, 'arr_Lon' as name, :dep_Lon as value;
 SELECT 'hidden' as type, 'arr_Lat' as name, :dep_Lat as value;
 
 -- Aires proches du trajet retour (même segment que l'aller)
-SET marge_km = 1;
+SET marge_km = 0.5;
 SET x_couloir = sqlpage.run_sql('aires_couloir.sql', json_object('d_lon', :dep_Lon, 'd_lat', :dep_Lat, 'a_lon', :arr_Lon, 'a_lat', :arr_Lat, 'marge_km', $marge_km));
 SET nb_couloir = (SELECT count(*) FROM aires_proches WHERE d2 <= $marge_km * $marge_km);
 
-SELECT 'select' AS type, 'aire[]' AS name, 'Aires sur le trajet' AS label, TRUE as required, 'Points de rencontre proches du trajet (dont votre point de départ)' as placeholder, 'Toutes les aires proches de votre trajet sont présélectionnées automatiquement. Retirez celles où vous ne souhaitez pas vous arrêter.' as description, 'bus-stop' as prefix_icon, 4 as width, true as multiple, true as dropdown, json_group_array(json_object('label', label, 'value', val, 'selected', sel)) as options
+SELECT 'select' AS type, 'aire[]' AS name, 'Aires sur le trajet' AS label, TRUE as required, 'Points de rencontre proches du trajet (dont votre point de départ)' as placeholder, 'Les aires proches de votre trajet sont présélectionnées. Retirez celles où vous ne souhaitez pas vous arrêter. Vous pouvez aussi rechercher et ajouter d''autres aires, même hors du trajet.' as description, 'bus-stop' as prefix_icon, 4 as width, true as multiple, true as dropdown, true as searchable, json_group_array(json_object('label', label, 'value', val, 'selected', sel)) as options
 FROM (
   SELECT ord, label, val, sel FROM (
     -- Le point de départ lui-même (utile quand aucune aire n'est proche, typiquement au retour)
     SELECT 0 AS ord, 'Mon point de départ : ' || :user_search_A AS label, 0 AS val,
            (0 IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]')))) AS sel
     UNION ALL
+    -- Toutes les aires publiques : les proches du couloir sont présélectionnées, les autres
+    -- restent proposées (recherchables) pour permettre d'en ajouter hors du trajet.
     SELECT 1 AS ord, covoit AS label, id AS val,
            CASE WHEN COALESCE(NULLIF(:aire, ''), '') <> ''
                      THEN (id IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]'))))
                 WHEN d2 <= $marge_km * $marge_km THEN 1
                 ELSE 0 END AS sel
     FROM aires_proches
-    WHERE d2 <= $marge_km * $marge_km OR $nb_couloir = 0 OR id IN (SELECT CAST(value AS INTEGER) FROM json_each(COALESCE(NULLIF(:aire, ''), '[]')))
-  ) ORDER BY ord, label
+  ) ORDER BY ord, (CASE WHEN sel THEN 0 ELSE 1 END), label
 );
 
 SELECT 'hidden' as type, 'recurrence' as name, :recurrence as value;

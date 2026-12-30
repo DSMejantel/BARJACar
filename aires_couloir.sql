@@ -26,6 +26,6 @@ FROM (
                 CASE WHEN $seg2 < 0.0001 THEN 0.0
                      ELSE ((px - $Dx) * ($Ax - $Dx) + (py - $Dy) * ($Ay - $Dy)) / $seg2 END
             )) AS tc
-        FROM (SELECT id, covoit, covoit_Lon * $kx AS px, covoit_Lat * $ky AS py FROM aires WHERE coalesce(prive, 0) = 0)
+        FROM (SELECT id, covoit, covoit_Lon * $kx AS px, covoit_Lat * $ky AS py FROM aires WHERE coalesce(prive, 0) = 0 AND coalesce(valide, 1) = 1)
     )
 );
