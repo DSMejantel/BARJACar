@@ -148,20 +148,21 @@ main ul.nav a.nav-link.text-teal * {
 /* --- TOGGLE « Je suis CONDUCTEUR / PASSAGER » (barre de 2 onglets) ---
    2 boutons côte à côte, coins peu arrondis, fonds de teinte proche :
    vert foncé quand sélectionné, vert clair sinon. S'applique à toutes
-   les largeurs. Cible toute barre d'onglets de moins de 5 items. */
-main ul.nav:not(:has(> *:nth-child(5))) {
+   les largeurs. Cible UNIQUEMENT les barres de 2 onglets (has 2e enfant,
+   pas de 3e) : les barres de 3-4 onglets gardent l'affichage par défaut. */
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     gap: 6px !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
 }
-main ul.nav:not(:has(> *:nth-child(5))) > li,
-main ul.nav:not(:has(> *:nth-child(5))) > .nav-item {
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) > li,
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) > .nav-item {
     width: 100% !important;
     min-width: 0 !important;
 }
-main ul.nav:not(:has(> *:nth-child(5))) a.nav-link {
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) a.nav-link {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -177,9 +178,9 @@ main ul.nav:not(:has(> *:nth-child(5))) a.nav-link {
     color: #0b7a59 !important;
     border: 1px solid #c3e5d7 !important;
 }
-main ul.nav:not(:has(> *:nth-child(5))) a.nav-link.active,
-main ul.nav:not(:has(> *:nth-child(5))) li.active > a.nav-link,
-main ul.nav:not(:has(> *:nth-child(5))) .nav-item.active > a.nav-link {
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) a.nav-link.active,
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) li.active > a.nav-link,
+main ul.nav:has(> *:nth-child(2)):not(:has(> *:nth-child(3))) .nav-item.active > a.nav-link {
     background: #087f5b !important;          /* sélectionné : vert foncé */
     color: #ffffff !important;
     border-color: #087f5b !important;
