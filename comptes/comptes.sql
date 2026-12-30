@@ -41,7 +41,7 @@ SELECT 'table' as component,
     --TRUE    as striped_rows,
     TRUE    as small,
     1 as sort,
-    1 as search WHERE $tab='Utilisateurs';
+    1 as search, 'pas de données pour le moment' as empty_description WHERE $tab='Utilisateurs';
 SELECT 
   nom AS Nom,
   prenom AS Prénom,
@@ -74,7 +74,7 @@ SELECT 'table' as component,
     --TRUE    as striped_rows,
     TRUE    as small,
     1 as sort,
-    1 as search WHERE $tab='Administrateurs';
+    1 as search, 'pas de données pour le moment' as empty_description WHERE $tab='Administrateurs';
 SELECT 
   nom AS Nom,
   prenom AS Prénom,

@@ -22,7 +22,7 @@ SELECT
  as description;
       
 -- Compte concerné
-SELECT 'table' as component;
+SELECT 'table' as component, 'pas de données pour le moment' as empty_description;
 SELECT nom AS Nom, prenom AS Prénom, username AS Identifiant, permissions.groupes as Permissions
 FROM user_info JOIN permissions on user_info.groupe=permissions.groupes_id WHERE username=$id AND groupe<4;
 

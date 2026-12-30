@@ -46,7 +46,7 @@ select
     'red' as outline; 
 
 -- Rappel du Compte concerné par la modification
-SELECT 'table' as component;
+SELECT 'table' as component, 'pas de données pour le moment' as empty_description;
 SELECT 
   username as Identifiant,
   nom AS Nom,

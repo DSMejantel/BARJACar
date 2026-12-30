@@ -31,7 +31,7 @@ SELECT
     'alert-triangle' as icon,
     'green' as color;
     
-SELECT 'table' as component;
+SELECT 'table' as component, 'pas de données pour le moment' as empty_description;
 SELECT 
   username as Identifiant,
   nom AS Nom,
