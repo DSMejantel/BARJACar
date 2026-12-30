@@ -67,6 +67,45 @@
     // Clic sur la carte -> place / déplace le marqueur
     map.on('click', function (e) { setPosition(e.latlng); });
 
+    // Bouton « Me localiser » (GPS) intégré à la barre de zoom : centre la carte sur la
+    // position de l'appareil ET y place le marqueur (pratique pour demander une aire chez soi).
+    var LocateControl = L.Control.extend({
+      options: { position: 'topleft' },
+      onAdd: function () {
+        var c = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        var a = L.DomUtil.create('a', '', c);
+        a.href = '#';
+        a.title = 'Me localiser';
+        a.setAttribute('role', 'button');
+        a.style.cssText = 'display:flex;align-items:center;justify-content:center';
+        a.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"'
+          + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+          + '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>'
+          + '<line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/>'
+          + '<line x1="20" y1="12" x2="22" y2="12"/><line x1="2" y1="12" x2="4" y2="12"/></svg>';
+        L.DomEvent.on(a, 'click', function (e) {
+          L.DomEvent.stop(e);
+          if (!('geolocation' in navigator)) { alert("La géolocalisation n'est pas disponible sur cet appareil."); return; }
+          a.style.opacity = '0.5';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              a.style.opacity = '';
+              var ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+              setPosition(ll);
+              map.setView(ll, 16);
+            },
+            function () {
+              a.style.opacity = '';
+              alert("Impossible de vous localiser (autorisation refusée ou position indisponible).");
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+          );
+        });
+        return c;
+      }
+    });
+    map.addControl(new LocateControl());
+
     // Saisie manuelle -> le marqueur suit
     [lat, lng].forEach(function (input) {
       input.addEventListener('change', function () {
