@@ -16,6 +16,4 @@ SELECT
     'Cumul depuis le lancement, par l''ensemble des usagers' AS description,
     json_object('icon', 'map-route', 'color', 'teal',
         'description', ROUND((SELECT COALESCE(SUM(km_passager), 0) FROM bilan_mensuel), 1) || ' km parcourus en covoiturage') AS item,
-    json_object('icon', 'steering-wheel', 'color', 'teal',
-        'description', ROUND((SELECT COALESCE(SUM(km_conducteur), 0) FROM bilan_mensuel), 1) || ' km proposés comme conducteur') AS item,
     4 AS size;
