@@ -1,0 +1,2 @@
+-- Fichier volontairement vide : chargé par index.sql quand il n'y a aucune mise à jour du
+-- bilan ni purge à faire, afin d'éviter toute écriture/scan SQLite inutile à chaque chargement.
