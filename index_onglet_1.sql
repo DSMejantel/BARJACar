@@ -52,7 +52,7 @@ SELECT arrivee AS title,
 CASE
   WHEN (SUM(places) - SUM(reserves)) <= 0 THEN
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END
-    || ' : 0 plus de place disponible '
+    || ' : plus de place disponible '
   WHEN (SUM(places) - SUM(reserves)) = 1 THEN
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END
     || ' pour 1 place proposée '
@@ -113,7 +113,7 @@ SELECT arrivee AS title,
 CASE
   WHEN (SUM(places) - SUM(reserves)) <= 0 THEN
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END
-    || ' : 0 plus de place disponible '
+    || ' : plus de place disponible '
   WHEN (SUM(places) - SUM(reserves)) = 1 THEN
     COUNT(DISTINCT id) || CASE WHEN COUNT(DISTINCT id) > 1 THEN ' trajets' ELSE ' trajet' END
     || ' pour 1 place proposée '
