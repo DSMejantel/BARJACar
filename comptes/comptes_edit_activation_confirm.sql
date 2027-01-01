@@ -7,7 +7,12 @@ SELECT 'redirect' AS component,
         '/index.sql?restriction' AS link
         WHERE coalesce(CAST($group_id AS INTEGER), 0) < 4;
         
- -- Supprime le mot de passe
+ -- Code trop court : on ne modifie rien et on revient avec un message
+SELECT 'redirect' AS component,
+        'comptes_edit_activation.sql?id='|| $id ||'&court' AS link
+ WHERE length(:code) < 16;
+
+ -- Supprime le mot de passe (code valide uniquement)
 UPDATE user_info set password_hash = NULL WHERE username=$id and length(:code) >= 16;
 DELETE FROM login_session WHERE username=$id and length(:code) >= 16;
 

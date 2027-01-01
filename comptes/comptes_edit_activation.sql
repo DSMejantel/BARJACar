@@ -17,11 +17,19 @@ select
     'button' as component,
     'sm'     as size,
     'pill'   as shape;
-select 
+select
     'Retour à la liste des comptes' as title,
     'comptes.sql' as link,
     'arrow-back-up' as icon,
-    'teal' as outline;  
+    'teal' as outline;
+
+-- Message si un code trop court a été saisi
+SELECT 'alert' as component,
+    'Code trop court' as title,
+    'Le code d''activation doit comporter au moins 16 caractères. Aucune modification n''a été enregistrée.' as description,
+    'alert-triangle' as icon,
+    'red' as color
+ WHERE $court IS NOT NULL;
 
 -- Compte concerné par la modification
 SELECT 
@@ -46,6 +54,6 @@ SELECT
     'comptes_edit_activation_confirm.sql?id='||$id as action,
     'Mettre à jour' as validate,
     'orange'           as validate_color;
-SELECT 'code' AS name, 'text' AS type, sqlpage.random_string(20) AS value, 'Nouveau code d''activation' as label, 6 as width;
+SELECT 'code' AS name, 'text' AS type, sqlpage.random_string(20) AS value, 'Nouveau code d''activation (16 caractères minimum)' as label, 6 as width, 16 AS minlength, TRUE AS required;
 
 

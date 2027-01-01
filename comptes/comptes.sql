@@ -20,11 +20,20 @@ select
     'comptes_ajout.sql' as link,
     'square-rounded-plus' as icon,
     'teal' as outline;
-select 
+select
     'Accueil' as title,
     '../index.sql' as link,
     'arrow-back-up' as icon,
     'teal' as outline;
+
+-- Tableau de bord : totaux comptes
+SELECT 'big_number' AS component, 2 AS columns;
+SELECT 'Utilisateurs' AS title,
+       (SELECT COUNT(*) FROM user_info WHERE groupe < 4) AS value,
+       'teal' AS color;
+SELECT 'Administrateurs' AS title,
+       (SELECT COUNT(*) FROM user_info WHERE groupe = 4) AS value,
+       'blue' AS color;
 
 --Onglets
 SET tab=coalesce($tab,'Utilisateurs');
