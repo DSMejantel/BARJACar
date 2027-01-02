@@ -14,6 +14,5 @@ SELECT
     'teal' AS icon_color,
     'orange' AS value_color,
     'Cumul depuis le lancement, par l''ensemble des usagers' AS description,
-    json_object('icon', 'map-route', 'color', 'teal',
-        'description', ROUND((SELECT COALESCE(SUM(km_passager), 0) FROM bilan_mensuel), 1) || ' km parcourus en covoiturage') AS item,
+    json_array(ROUND((SELECT COALESCE(SUM(km_passager), 0) FROM bilan_mensuel), 1) || ' km parcourus en covoiturage') AS item,
     4 AS size;
